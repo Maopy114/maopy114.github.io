@@ -182,6 +182,7 @@ window.WorkshopDemos = (() => {
     }
     function chooseUnit(id) {
       unit=id; const device=machines[id];
+      document.dispatchEvent(new CustomEvent("workshop-demo",{detail:{id:"drawing",unit:id}}));
       host.querySelector(".model-name").textContent=id+" · "+device.name;
       host.querySelectorAll(".unit").forEach(g=>{const on=g.dataset.unit===id;g.classList.toggle("chosen",on);g.setAttribute("aria-pressed",String(on));});
       segment.replaceChildren(...device.parts.map((name,i)=>{const b=document.createElement("button");b.type="button";b.textContent=name;b.addEventListener("click",()=>choosePart(i));return b;}));
@@ -217,6 +218,7 @@ window.WorkshopDemos = (() => {
     }
     function show(index) {
       selected=index;
+      document.dispatchEvent(new CustomEvent("workshop-demo",{detail:{id:"sources",entry:index}}));
       questions.querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",String(i===index)));
       for(const q of excerpts.children){q.classList.remove("active");q.removeAttribute("aria-current");}
       host.querySelector(".answer-text").textContent=ref.entries[index].answer;
@@ -247,6 +249,7 @@ window.WorkshopDemos = (() => {
     let powered=false;
     function sync() {
       const v=Number(slider.value), light=powered?v/100:0;
+      document.dispatchEvent(new CustomEvent("workshop-demo",{detail:{id:"board",level:light}}));
       power.setAttribute("aria-pressed",String(powered));power.querySelector("span").textContent=powered?"断开电源":"接通电源";
       host.querySelector("#light-level").value=v+"%";
       host.querySelector("#glow").setAttribute("opacity",light.toFixed(2));

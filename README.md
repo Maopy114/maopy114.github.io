@@ -1,43 +1,34 @@
-# maopy114.github.io
+# Mao Pengyun 的个人工作室
 
-我的个人主页。桌上的图纸、显示器和开发板各自打开一个可以操作的项目。
+首页是一间可以环顾的三维工作室。点击图纸、显示器玻璃或桌上的开发板，镜头会推近物件。项目面板中的选择会更新桌上图纸的设备标记、显示器上的原文或板载灯。页内也有可用键盘访问的项目索引。
 
-## 打开网站
+## 本机预览
 
-在此目录运行以下命令，然后打开终端显示的本机地址。修改文件后，刷新浏览器即可查看变化。
+在仓库目录运行下列命令，在浏览器打开终端显示的地址。默认使用 [本机 4186 端口](http://127.0.0.1:4186/)。也可以在命令后指定空闲端口。
 
 ```sh
 node preview.cjs
 ```
 
-也可以直接双击 `index.html`。这种打开方式使用照片视差，三个项目仍然可以操作。通过本地 HTTP 或 GitHub Pages 打开时，支持 WebGL 的浏览器会显示带景深的工作台。点首页右下的「3D 环视」可以绕着完整建模的工作台转一圈，点击三维物件也能打开项目。两种打开方式都支持这个模型视图。
+网站由静态文件组成，模型、字体和解码器都随仓库提供。通过 HTTP 打开时会加载 WebGL 2 场景。直接双击 `index.html` 或遇到图形上下文不可用时，页面使用同一房间的静帧，桌面标记和项目索引仍可打开演示。系统启用「减少动态效果」时，镜头直接切到物件。
 
-## 自己调整
+## 修改内容
 
-| 想改的内容 | 文件 |
+| 内容 | 文件 |
 | --- | --- |
-| 姓名、简介、GitHub 地址、项目名、入口和说明文字 | `site-content.js` |
-| 检索演示中的问题、答案、原文摘录和来源 | `site-content.js` 中的 `reference` |
-| 工作台图片 | `assets/workbench.webp`。替换图片后用 `point` 调整标记位置，用 `area` 调整实物点击区域 |
-| 字号、颜色、手机布局 | `style.css` |
-| 三维设备、原文定位和开发板模拟的交互 | `scripts/demos.js` |
-| 首页照片的景深、镜头和拖动幅度 | `scripts/room.js` |
-| 可环绕的三维桌子、显示器、台灯、图纸和开发板 | `scripts/bench-model.js` |
+| 姓名、GitHub、介绍、项目标题、缩略图、终端问题与出处 | `site-content.js` |
+| 三维物件入口和镜头构图 | `scripts/room-view.js` 中的 `targets` 和 `poseFor` |
+| 桌上图纸、显像管屏幕和开发板模型 | `scripts/workshop-objects.js` |
+| 图纸选设备、文档原文定位和模拟灯光控制 | `scripts/demos.js` |
+| 项目面板、首页排版、窄屏样式 | `style.css` |
+| 横屏和竖屏的静态首页 | `assets/scene/desk.webp` 和 `desk-portrait.webp`，相应的归一化热点在 `site-content.js` 的 `deskPoint` 和 `portraitPoint` |
 
-`point` 依次填写横坐标和纵坐标。图片左上角为 `[0, 0]`，右下角为 `[1, 1]`。`area` 的顺序是左、上、右、下。项目 `id` 同时用于链接和对应的交互，可以改显示名称并保留已有链接。
+三个项目是公开可试的小演示。工程部分使用流程示意，资料终端引用 GitHub Pages 官方文档，开发板在浏览器里模拟供电和亮度。
 
-## 内容与素材
+## 实现与素材来源
 
-- 工程演示的流程图和设备模型为本网站自绘的简化示意。三个可选设备均带部件选择。
-- 资料终端的两个问题采用预设答案和原文定位。英文摘录来自 [GitHub 官方说明](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)。
-- 开发板的灯光与输出百分比在浏览器中模拟。
-- 工作台原图使用内置 ImageGen 生成，发布用图片保存在 `assets/workbench.webp`。Three.js r159 及其 MIT 许可在 `assets/vendor/`，Barlow Condensed 的本地字体和 SIL Open Font License 在 `assets/fonts/`。
+Felix Rieseberg 的个人网站使用 Three.js 加载模型，拾取场景里的实体，再移动透视相机与注视点。其上线脚本可以查看 `pick`、`flyTo` 和 `chooseTape` 的实现。[作者制作手记](https://felixrieseberg.com/made-by-mechanical-means/) · [原站运行脚本](https://felixrieseberg.com/assets/scene/bebd2a17/desktop.js?v=QAExWBsYt45Stl06)
 
-<details>
-<summary>重新制作工作台图像时可沿用的原始提示词</summary>
+本站的基础房间、四层烘焙光照和窗外雨夜来自 AnnoyingC 的独立开源项目 SceneCV（版本 `ed73f79`）。本地引用其 `baked.js` 和 `window-view.js`，将解码器改为站内文件。三个项目物件、内容、交互与镜头由本站实现。[SceneCV 源码](https://github.com/AnnoyingC/scene-cv/tree/ed73f79295782f07006a07d47f9a36ee1d9f358b) · [完整素材署名及许可](assets/scene/credits.html)
 
-Original landscape environment artwork for a real interactive personal website of a Chinese engineer and creative coder. Wide cinematic 16:9, photoreal and art directed like a still from a hand-built architectural miniature shot on 35 mm film. Eye-level visitor looks slightly down at a lived-in varnished honey-oak engineering workbench at blue hour. Composition is deliberate for a website: upper LEFT 36 percent is atmospheric deep petrol-blue workshop wall, shadowy, low contrast and almost empty, for later live typography; all essential objects occupy the middle and right. A beautiful boxy warm ivory 1980s CRT monitor with *deep muted teal phosphor screen and a fine glowing mint CAD wireframe cylinder*, visibly thick beige monitor bezel, separate old keyboard, sits just right of center, center x64%, screen center y46%. Immediately in front, an unfurled off-white blueprint bearing fine blue mechanical drawings rests diagonally on the tabletop near x48%, y80%. Far right foreground, a small GREEN electronics prototype board with pins, a few neat patch wires and an amber multimeter sits on a dark teal cutting mat near x87%, y79%. A polished orange enamel articulated desk lamp at the upper right casts a warm pool of amber light; rain-struck workshop windows on the right rear reveal a few hazy dusk city lights. Tactility: oak grain, paper curls, rough plaster, aged cream plastic, metal calipers, small desk speaker, a couple of engineering books. Restrained detail, realistic perspective, legible silhouettes, rich midnight teal and walnut shadows, amber and warm cream highlights. Avoid cyberpunk/neon, purple, lens flare, legible text, typography, logos, overlays, borders, floating markers, people. Camera is not overhead, keep rich close framing on the desk and objects. This is one seamless immersive scene, fully original, elegant, quiet, believable, and inviting.
-
-</details>
-
-页面由静态 HTML、CSS 和 JavaScript 组成。仓库根目录可直接作为 GitHub Pages 的发布源。
+三维场景使用 Three.js r169 和 Draco，直接打开文件时设备演示可使用 Three.js r159。许可证和字体授权保存在 `assets/vendor/` 和 `assets/fonts/`。

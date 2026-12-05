@@ -6,7 +6,7 @@
   const host = document.querySelector("#demo-host");
   const icons = {drawing:"target", sources:"book", board:"chip"};
   const iconMarkup = name => '<svg class="icon" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
-  let activeId = "", lastTrigger = null, cleanup = null;
+  let lastTrigger = null, cleanup = null;
 
   document.title = config.name + " · 个人工作台";
   document.querySelector(".signature").setAttribute("aria-label", config.name + "，返回工作台");
@@ -45,9 +45,7 @@
     row.dataset.projectLink = project.id;
     const thumb = document.createElement("span");
     thumb.className = "row-thumb thumb-" + project.id;
-    thumb.style.backgroundImage = "url(" + JSON.stringify(config.roomImage) + ")";
-    const [cropX, cropY] = project.point;
-    thumb.style.backgroundPosition = ((cropX * 5.7 - .5) / 4.7 * 100) + "% " + ((cropY * 4.2 - .5) / 3.2 * 100) + "%";
+    if(project.thumbnail)thumb.style.backgroundImage = "url(" + JSON.stringify(project.thumbnail) + ")";
     const heading = document.createElement("div");
     const category = document.createElement("span"), title = document.createElement("h3");
     category.className = "row-category"; category.textContent = project.category; title.textContent = project.name;
@@ -59,41 +57,44 @@
     row.append(thumb, heading, summary, open);
     list.append(row);
   }
-  if (config.projects.length) {
-    const action=document.querySelector(".hero-action"), initial=config.projects[0];
-    action.href="#project/"+initial.id;
-    action.dataset.projectLink=initial.id;
-    action.innerHTML=iconMarkup(icons[initial.id]||"target");
-    action.append("打开"+initial.object);
-  }
+  const hero = document.querySelector("#workbench");
+  const room = window.createWorkshopRoom(config,openProject);
+  let routeId = "", generation = 0, originScroll = 0;
 
   function releaseDemo() {
     if (typeof cleanup === "function") cleanup();
     cleanup = null;
     host.replaceChildren();
-    activeId = "";
   }
-  function syncRoute() {
+  async function syncRoute() {
     const id = location.hash.startsWith("#project/") ? location.hash.slice(9) : "";
     const item = config.projects.find(project => project.id === id);
-    if (!item) {
-      if (dialog.open) {
-        dialog.close(); document.body.classList.remove("modal-open");
-        releaseDemo();
-        if (lastTrigger && lastTrigger.isConnected) lastTrigger.focus({preventScroll:true});
+    const next = item ? item.id : "";
+    if(next===routeId) return;
+    routeId=next;
+    const token=++generation;
+    if(dialog.open) dialog.close();
+    document.body.classList.remove("modal-open");
+    releaseDemo();
+    if(!item){
+      room.focus("");
+      if(lastTrigger?.isConnected) {
+        scrollTo({top:originScroll,behavior:"instant"});
+        lastTrigger.focus({preventScroll:true});
       }
+      lastTrigger=null;
       return;
     }
-    if (dialog.open && item.id === activeId) return;
-    releaseDemo();
+    hero.scrollIntoView({block:"start",behavior:"instant"});
+    await room.focus(id);
+    if(token!==generation)return;
     document.querySelector("#dialog-object").textContent = item.object;
     document.querySelector("#dialog-category").textContent = item.english;
     document.querySelector("#dialog-icon use").setAttribute("href","#i-"+(icons[id]||"book"));
     document.querySelector("#dialog-title").textContent = item.name;
     document.querySelector("#dialog-intro").textContent = item.detail;
-    if (!dialog.open) dialog.showModal();
+    dialog.showModal();
     document.body.classList.add("modal-open");
-    activeId = item.id;
     const demo = window.WorkshopDemos[id];
     if (typeof demo === "function") cleanup = demo(host,config);
     else host.textContent = item.summary;
@@ -102,20 +103,22 @@
   }
   function openProject(id, trigger) {
     if (!config.projects.some(project=>project.id===id)) return;
-    lastTrigger = trigger || document.activeElement;
+    if(!routeId){ lastTrigger=trigger || document.activeElement; originScroll=window.scrollY; }
     if (location.hash !== "#project/"+id) history.pushState({workshopProject:id}, "", "#project/"+id);
     syncRoute();
   }
   function closeProject() {
-    if (!dialog.open) return;
+    if (!routeId) return;
     if (history.state && history.state.workshopProject) history.back();
     else {
-      history.replaceState(null,"","#projects");
+      history.replaceState(null,"","#workbench");
       syncRoute();
-      document.querySelector("#projects").scrollIntoView({block:"start",behavior:"instant"});
-      document.querySelector("#projects").focus({preventScroll:true});
+      hero.scrollIntoView({block:"start",behavior:"instant"});
     }
   }
+  document.addEventListener("keydown",event=>{
+    if(event.key==="Escape" && routeId && !dialog.open){event.preventDefault();closeProject();}
+  });
   document.addEventListener("click", event => {
     const link = event.target.closest("a[data-project-link]");
     if (!link || event.defaultPrevented || event.button!==0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -130,8 +133,6 @@
   });
   window.addEventListener("popstate", syncRoute);
   window.addEventListener("hashchange", syncRoute);
-  window.createWorkshopRoom(config,openProject);
-  window.enableBenchTour(config,openProject);
   syncRoute();
 
   const sound = document.querySelector("#sound-toggle");

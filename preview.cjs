@@ -3,8 +3,8 @@ const http = require("node:http");
 const path = require("node:path");
 const fs = require("node:fs");
 const root = __dirname;
-const types = {".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".svg":"image/svg+xml",".webp":"image/webp",".ttf":"font/ttf",".txt":"text/plain; charset=utf-8"};
-const port = Number(process.argv[2] || 4173);
+const types = {".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".svg":"image/svg+xml",".webp":"image/webp",".ttf":"font/ttf",".jpg":"image/jpeg",".png":"image/png",".json":"application/json",".wasm":"application/wasm",".glb":"model/gltf-binary",".txt":"text/plain; charset=utf-8"};
+const port = Number(process.argv[2] || 4186);
 
 const server = http.createServer((request, response) => {
   if (request.method !== "GET" && request.method !== "HEAD") {
@@ -31,7 +31,7 @@ const server = http.createServer((request, response) => {
   });
 });
 server.on("error", error => {
-  if(error.code==="EADDRINUSE") console.error("端口已被占用。可以用 node preview.cjs 4174 选择其他端口。");
+  if(error.code==="EADDRINUSE") console.error("端口已被占用。请在 node preview.cjs 后指定一个空闲端口。");
   else console.error(error.message);
   process.exitCode=1;
 });

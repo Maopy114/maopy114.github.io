@@ -13,7 +13,7 @@
   --gutter: clamp(24px,5.4vw,96px);
 }
 *,*::before,*::after {box-sizing:border-box}
-html {scroll-behavior:smooth;scroll-padding-top:22px}
+html {scrollbar-gutter:stable;scroll-behavior:smooth;scroll-padding-top:22px}
 body {margin:0;color:var(--ink);background:var(--paper);font:16px/1.65 var(--body);-webkit-font-smoothing:antialiased}
 a {color:inherit;text-decoration:none}
 button,input {font:inherit;color:inherit}
@@ -27,25 +27,17 @@ a:focus-visible,button:focus-visible,input:focus-visible,[tabindex="0"]:focus-vi
 .skip-link {position:fixed;top:6px;left:12px;z-index:20;transform:translateY(-160%);background:var(--paper);padding:8px 16px}
 .skip-link:focus {transform:none}
 
-.hero {position:relative;isolation:isolate;overflow:hidden;height:100svh;min-height:650px;max-height:1080px;color:var(--cream);background:var(--deep)}
-.room-stage,.scene-art,.scene-art img,.room-tint,.hotspots,.room-canvas {position:absolute;inset:0;width:100%;height:100%}
-.room-stage {overflow:hidden;cursor:grab;touch-action:pan-y;user-select:none}
+.hero {position:relative;isolation:isolate;overflow:hidden;height:100svh;min-height:420px;color:var(--cream);background:var(--deep)}
+.room-stage,.scene-art,.scene-art img,.room-tint,.hotspots,.live-room {position:absolute;inset:0;width:100%;height:100%}
+.room-stage {overflow:hidden;touch-action:pan-y;user-select:none}
+.room-stage[data-mode="scene"] {cursor:grab}
 .room-stage[data-hover]:not([data-hover=""]) {cursor:pointer}
 .room-stage.dragging {cursor:grabbing}
-.scene-art,.room-canvas {pointer-events:none}
-.bench-stage {position:absolute;inset:0;overflow:hidden;background:#12272b;cursor:grab;touch-action:pan-y}
-.bench-stage {background:radial-gradient(ellipse at 50% 40%,#47615d 0%,#293f41 35%,#1b3033 64%,#101e21 100%)}
-.bench-stage:active {cursor:grabbing}
-.bench-zoom {position:absolute;z-index:4;right:var(--gutter);bottom:80px;display:flex;gap:5px}
-.bench-zoom button {display:grid;place-items:center;width:38px;height:38px;background:#1b3031;color:var(--cream);border:1px solid #a1aca0;border-radius:3px}
-.bench-zoom button:hover {background:#395653}
-.bench-stage canvas {position:absolute;inset:0;width:100%;height:100%;display:block}
-.hero.is-orbiting .hero-intro,.hero.is-orbiting .room-stage {display:none}
-.hero.is-orbiting .hero-tools,.hero.is-orbiting .topbar {background:rgba(12,26,29,.12)}
-.gesture-short {display:none}
-#bench-mode[aria-pressed="true"] {color:#182a2b;background:var(--cream)}
-.scene-art img {object-fit:cover;object-position:55% 53%;display:block;max-width:none}
-.room-tint {z-index:2;pointer-events:none;background:linear-gradient(90deg,rgba(6,17,21,.86) 0%,rgba(7,17,20,.67) 20%,rgba(8,18,20,.24) 36%,transparent 52%),linear-gradient(180deg,rgba(4,12,16,.72),transparent 18%,transparent 74%,rgba(4,12,14,.72))}
+.scene-art,.live-room {pointer-events:none}
+.scene-art img {object-fit:cover;object-position:center;display:block}
+.live-room {display:block}
+.room-stage[data-mode="scene"] .scene-art {visibility:hidden}
+.room-tint {z-index:2;pointer-events:none;background:linear-gradient(180deg,rgba(12,16,18,.65),transparent 17%,transparent 72%,rgba(12,16,18,.56))}
 .hotspots {z-index:3;pointer-events:none;overflow:hidden}
 .hotspot {position:absolute;width:36px;height:36px;margin:-18px 0 0 -18px;display:grid;place-items:center;pointer-events:auto;cursor:pointer;outline-offset:4px;border-radius:50%;-webkit-tap-highlight-color:transparent}
 .hotspot-pin {position:relative;display:grid;place-items:center;width:24px;height:24px;border:1px solid rgba(255,239,209,.9);border-radius:50%;background:rgba(13,27,28,.64);box-shadow:0 0 0 4px rgba(18,30,28,.22);transition:background .18s,border-color .18s,transform .18s}
@@ -56,7 +48,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,[tabindex="0"]:focus-vi
 .hotspot:hover .hotspot-pin,.hotspot:focus-visible .hotspot-pin,.hotspot.object-hover .hotspot-pin {border-color:var(--orange);background:#ad5732;transform:scale(1.12)}
 .hotspot:hover .hotspot-label,.hotspot:focus-visible .hotspot-label,.hotspot.object-hover .hotspot-label {background:var(--cream);color:var(--ink)}
 .topbar {position:absolute;z-index:5;top:0;left:var(--gutter);right:var(--gutter);height:80px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(242,239,218,.25)}
-.signature,.topbar nav,.nav-git,.hero-action,.gesture,.room-controls,.room-controls button,.section-label,.github-text,.dialog-object,.dialog-close,.source-link {display:inline-flex;align-items:center}
+.signature,.topbar nav,.nav-git,.gesture,.room-controls,.room-controls button,.section-label,.github-text,.dialog-object,.dialog-close,.source-link {display:inline-flex;align-items:center}
 .signature {gap:15px}
 .monogram {font-family:var(--display);font-size:37px;letter-spacing:-.076em;line-height:.9;font-style:italic;font-weight:700}
 .monogram span {color:var(--orange)}
@@ -68,19 +60,13 @@ a:focus-visible,button:focus-visible,input:focus-visible,[tabindex="0"]:focus-vi
 .topbar .current::after {content:"";height:2px;background:var(--orange);position:absolute;bottom:4px;left:0;right:0}
 .nav-git {gap:8px}
 .nav-git .icon {width:18px;height:18px}
-.hero-intro {position:absolute;z-index:4;left:var(--gutter);top:clamp(138px,24%,275px);pointer-events:none}
-.hero-intro a {pointer-events:auto}
+.hero-intro {position:absolute;z-index:4;left:var(--gutter);bottom:81px;pointer-events:none;text-shadow:0 2px 12px #141715}
 .section-label {gap:10px;font:600 12px/1.4 var(--mono);letter-spacing:.13em}
 .label-line {display:inline-block;width:26px;height:2px;background:#a64d32}
-.hero-label {color:#ffe2c4;font:500 15px/1.5 var(--body);letter-spacing:.16em}
-.hero-label .label-line {background:var(--orange)}
-.hero-intro h1 {display:flex;flex-direction:column;align-items:flex-start;margin:15px 0 22px;font:700 clamp(86px,min(8.9vw,14.8vh),159px)/.83 var(--display);letter-spacing:-.034em;color:var(--cream)}
-.hero-intro h1 span {display:block}
+.hero-intro h1 {margin:0 0 5px;font:700 clamp(44px,4.7vw,74px)/.96 var(--display);letter-spacing:-.022em;color:var(--cream)}
+.hero-intro h1 span {display:inline}.hero-intro h1 span+span::before {content:" "}
 .hero-intro h1 em {color:var(--orange);font-style:normal}
 .hero-intro p {margin:0;max-width:24em;color:#f1e9d9;font-size:clamp(15px,1.15vw,19px);line-height:1.8;letter-spacing:.015em;text-shadow:0 1px 8px #091417}
-.hero-action {gap:10px;margin-top:26px;min-height:44px;padding:9px 17px;color:#162327;background:#f1b184;border:1px solid #e4ae87;border-radius:3px;font-weight:700;font-size:14px;transition:background .18s}
-.hero-action:hover {background:#ffca9f}
-.hero-action .icon {width:17px;height:17px}
 .hero-tools {position:absolute;z-index:4;bottom:0;left:var(--gutter);right:var(--gutter);min-height:62px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(243,234,208,.28);color:#f2e6d0;pointer-events:none}
 .gesture {gap:9px;font-size:13px}
 .gesture .icon {height:16px;width:16px}
@@ -101,7 +87,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,[tabindex="0"]:focus-vi
 .project-list {margin-top:32px;border-top:1px solid var(--ink)}
 .project-row {display:grid;grid-template-columns:76px minmax(175px,1.06fr) minmax(200px,1.3fr) auto;align-items:center;gap:clamp(14px,2.5vw,44px);border-bottom:1px solid var(--rule);padding:21px 10px 21px 0;transition:background .2s}
 .project-row:hover {background:#e1e4d9}
-.row-thumb {width:76px;height:58px;border-radius:2px;overflow:hidden;background-color:#253e3a;background-image:url("assets/workbench.webp");background-size:570% auto;background-repeat:no-repeat}
+.row-thumb {width:76px;height:58px;border-radius:2px;overflow:hidden;background-color:#253e3a;background-size:cover;background-position:center;background-repeat:no-repeat}
 .row-category {display:block;color:#58645d;font-size:13px;margin-bottom:4px}
 .project-row h3 {font-size:clamp(19px,1.6vw,26px);line-height:1.4;margin:0}
 .row-summary {color:#46544d;font-size:15px}
@@ -184,15 +170,9 @@ body.modal-open {overflow:hidden}
 .slider-label {display:flex;justify-content:space-between;align-items:center;margin:19px 0 8px;font-size:14px}
 #brightness {width:100%;accent-color:#357871}
 .board-status {font-size:14px;color:#445952;margin-top:16px}
-@media(min-width:1650px) {
-  .hero-intro {top:26%}
-}
+
 @media(max-width:900px) {
   .topbar {height:67px}
-  .hero {min-height:590px}
-  .hero-intro {top:25%}
-  .hero-intro h1 {font-size:clamp(74px,11vw,105px)}
-  .hero-intro p {max-width:15em}
   .project-row {grid-template-columns:61px minmax(140px,.75fr) minmax(165px,1fr) auto}
   .row-thumb {width:61px;height:50px}
   .demo-pane,.doc-screen {padding:17px}
@@ -205,26 +185,12 @@ body.modal-open {overflow:hidden}
   .topbar nav {gap:18px;font-size:13px}
   .nav-git span {display:none}
   .nav-git .icon {height:18px;width:18px}
-  .hero {height:max(680px,100svh);min-height:0;max-height:860px;background:#101c20}
-  .hero-intro {top:91px;right:var(--gutter)}
-  .hero-label {font-size:13px}
-  .hero-intro h1 {display:block;font-size:clamp(57px,13.2vw,84px);line-height:.97;margin:10px 0 13px;letter-spacing:-.035em}
-  .hero-intro h1 span {display:inline}
-  .hero-intro h1 span+span::before {content:" "}
-  .hero-intro p {font-size:14px;line-height:1.65;max-width:100%}
-  .hero-action {margin-top:13px;min-height:35px;padding:6px 11px;font-size:13px}
-  .room-stage {top:29%;height:71%}
-  .room-tint {background:linear-gradient(180deg,#101c20 var(--art-start,0px),transparent calc(var(--art-start,0px) + 62px),transparent calc(var(--art-end,100%) - 40px),#101c20 var(--art-end,100%))}
   .hotspot-label {font-size:12px;padding:4px 7px}
   .hotspot-pin {width:22px;height:22px}
   .hotspot {width:42px;height:42px;margin:-21px 0 0 -21px}
   .hotspot-label {bottom:calc(100% + 1px)}
   .hero-tools {min-height:54px}
-  .gesture-full {display:none}
-  .gesture-short {display:inline}
-  .bench-stage .hotspot-label {font-size:12px}
   .gesture {font-size:12px;gap:6px}
-  .tool-dot {padding:0 5px}
   .room-controls button {padding:4px 7px;min-width:31px;min-height:32px;font-size:12px}
   .room-controls {gap:4px}
   .reading {padding-top:50px;padding-bottom:50px}
@@ -262,4 +228,32 @@ body.modal-open {overflow:hidden}
 @media(prefers-reduced-motion:reduce) {
   html {scroll-behavior:auto}
   *,*::before,*::after {animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+.room-focused .hero-intro,.room-focused .hero-tools,.room-focused .hotspots {opacity:0;pointer-events:none}
+.hero-intro,.hero-tools {transition:opacity .22s}
+#project-dialog {inset:0 clamp(16px,3vw,51px) 0 auto;margin:auto 0;width:clamp(370px,35vw,540px);max-height:min(85dvh,800px);border-color:#a9a58f;border-radius:5px;background:#efeadd}
+#project-dialog::backdrop {background:transparent;backdrop-filter:none}
+#project-dialog .dialog-inner {padding:0 19px 19px}
+#project-dialog .dialog-bar {height:44px}
+#project-dialog .dialog-heading {margin:15px 0}
+#project-dialog .dialog-heading h2 {font-size:clamp(24px,2.1vw,32px)}
+#project-dialog .dialog-heading p {font-size:14px}
+#project-dialog .demo-grid {grid-template-columns:minmax(0,1fr)}
+#project-dialog .demo-pane,#project-dialog .doc-screen {padding:13px}
+#project-dialog .flow-map {max-height:95px}
+#project-dialog .model-panel,#project-dialog .board-panel {min-height:185px}
+#project-dialog .model-viewport {min-height:135px}
+#project-dialog .board-panel svg {max-width:250px}
+.credit-link {display:inline-block;margin-left:20px;padding:4px 0;font-size:13px;color:#d2d5c7;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:849px) {
+  .hero-intro {bottom:75px}
+  .hero-intro h1 {font-size:clamp(43px,8vw,60px)}
+  .hero-intro p {font-size:14px}
+  #project-dialog {inset:auto 8px 8px;margin:0 auto;width:min(calc(100% - 16px),620px);max-height:49dvh;box-shadow:0 4px 38px #10171480}
+  #project-dialog .dialog-bar {position:sticky;top:0;z-index:2;background:#efeadd}
+  .room-tint {background:linear-gradient(180deg,rgba(10,18,21,.56),transparent 16%,transparent 70%,rgba(10,18,21,.64))}
+}
+@media(max-height:480px) {
+  .hero-intro {bottom:55px}.hero-intro p {display:none}
+  .hero-intro h1 {font-size:38px}.topbar {height:45px}.hero-tools {min-height:45px}
 }

@@ -9,12 +9,11 @@
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/fonts/display.css">
   <link rel="stylesheet" href="style.css">
-  <noscript><style>.hero-action,.room-controls,.gesture{display:none}</style></noscript>
+  <noscript><style>.room-controls,.gesture{display:none}</style></noscript>
   <script defer src="site-content.js"></script>
-  <script defer src="assets/vendor/three.min.js"></script>
+  <script type="importmap">{"imports":{"three":"./assets/vendor/three169/three.module.min.js","three/addons/":"./assets/vendor/three169/"}}</script>
   <script defer src="scripts/room.js"></script>
   <script defer src="scripts/demos.js"></script>
-  <script defer src="scripts/bench-model.js"></script>
   <script defer src="scripts/site.js"></script>
 </head>
 <body>
@@ -37,25 +36,22 @@
 
   <main>
     <section class="hero" id="workbench" aria-label="互动工作台">
-      <div class="room-stage" id="room-stage">
-        <div class="scene-art" id="scene-art"><img id="scene-image" src="assets/workbench.webp" alt="" draggable="false" fetchpriority="high"></div>
+      <div class="room-stage" id="room-stage" role="group" aria-label="工作室场景，可用方向键环顾" tabindex="0" data-mode="poster">
+        <picture class="scene-art" id="scene-art"><source media="(max-aspect-ratio: 4/5)" srcset="assets/scene/desk-portrait.webp"><img id="scene-image" src="assets/scene/desk.webp" alt="" draggable="false" fetchpriority="high"></picture>
         <div class="room-tint"></div>
         <div class="hotspots" id="hotspots" aria-label="桌上的项目"></div>
       </div>
-      <div id="bench-stage" class="bench-stage" role="group" aria-label="三维工作台。拖动或使用方向键旋转视角" tabindex="0" hidden></div>
       <header class="topbar">
         <a class="signature" href="#workbench" aria-label="Mao Pengyun，返回工作台"><span class="monogram" aria-hidden="true">mp<span>.</span></span><span class="signature-label">个人工作室</span></a>
         <nav aria-label="主导航"><a class="current" href="#workbench" aria-current="location">工作台</a><a href="#projects">项目索引</a><a href="#about">关于我</a><a class="nav-git" data-github href="https://github.com/Maopy114" aria-label="在 GitHub 查看 Maopy114"><svg class="icon"><use href="#i-github"/></svg><span>GitHub</span></a></nav>
       </header>
       <div class="hero-intro">
-        <div class="section-label hero-label"><span class="label-line"></span>互动工作台</div>
-        <h1 id="site-name"><span>Mao</span><span>Pengyun<em>.</em></span></h1>
+        <h1 id="site-name"><span>Mao</span> <span>Pengyun<em>.</em></span></h1>
         <p id="site-intro">我做工程可视化、资料检索，也玩一点硬件。</p>
-        <a class="hero-action" href="#project/drawing" data-project-link="drawing"><svg class="icon"><use href="#i-target"/></svg>打开工程图纸</a>
       </div>
       <div class="hero-tools">
-        <span class="gesture"><svg class="icon"><use href="#i-hand"/></svg><span class="gesture-full" id="gesture-full">拖动环顾<span class="tool-dot">·</span>点桌上的物件看项目</span><span class="gesture-short" id="gesture-short">点物件看项目</span></span>
-        <div class="room-controls"><button id="bench-mode" type="button" aria-pressed="false" aria-controls="bench-stage"><svg class="icon"><use href="#i-orbit"/></svg><span>3D 环视</span></button><button id="room-reset" type="button" aria-label="视角回正" title="视角回正"><svg class="icon"><use href="#i-reset"/></svg></button><button id="sound-toggle" type="button" aria-label="开启环境音" aria-pressed="false"><svg class="icon"><use href="#i-sound"/></svg><span id="sound-label">环境音 关</span></button></div>
+        <span class="gesture" id="room-status" role="status"><svg class="icon"><use href="#i-hand"/></svg><span id="gesture-full">点桌上的物件看项目</span></span>
+        <div class="room-controls"><button id="room-reset" type="button" aria-label="视角回正" title="视角回正" hidden><svg class="icon"><use href="#i-reset"/></svg></button><button id="sound-toggle" type="button" aria-label="开启环境音" aria-pressed="false"><svg class="icon"><use href="#i-sound"/></svg><span id="sound-label">环境音 关</span></button></div>
       </div>
     </section>
 
@@ -67,7 +63,7 @@
 
     <section class="about-section reading" id="about" tabindex="-1" aria-labelledby="about-title">
       <div><div class="section-label"><span class="label-line"></span>ABOUT</div><h2 id="about-title">关于我</h2></div>
-      <div class="about-copy"><p id="about-text">我喜欢把抽象的东西做成能动手试的小工具。</p><a class="github-text" data-github href="https://github.com/Maopy114"><svg class="icon"><use href="#i-github"/></svg>GitHub <span id="about-handle">@Maopy114</span></a></div>
+      <div class="about-copy"><p id="about-text">我喜欢把抽象的东西做成能动手试的小工具。</p><a class="github-text" data-github href="https://github.com/Maopy114"><svg class="icon"><use href="#i-github"/></svg>GitHub <span id="about-handle">@Maopy114</span></a> <a class="credit-link" href="assets/scene/credits.html">场景与素材署名</a></div>
     </section>
   </main>
   <dialog id="project-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-intro">
