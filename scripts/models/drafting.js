@@ -148,5 +148,5 @@ export function makeDrafting(scene,room,h,author) {
   shaft(h.seam,3.6,3.6,4,-44);shaft(h.steel,2.8,2.8,7,-49);shaft(h.orange,2.35,2.35,3,-54);
   pp.tube(h.alloy,[[0,2.9,-43],[0,5,-40],[0,5.6,-26],[0,5,-12],[0,3.6,-9]],.72,20);pp.build(pen);
   const targets=Object.fromEntries(devices.map(([id,x,y])=>[id,new T.Vector3((x/1400-.5)*286,5,(y/960-.5)*197)]));
-  return {group:root,targets,draw:drawing.draw};
+  return {group:root,targets,draw:drawing.draw,sheet:drawing.map};
 }

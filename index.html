@@ -13,6 +13,9 @@
   <noscript><style>.room-controls{display:none}</style></noscript>
   <script defer src="site-content.js"></script>
   <script type="importmap">{"imports":{"three":"./assets/vendor/three169/three.module.min.js","three/addons/":"./assets/vendor/three169/"}}</script>
+  <script defer src="scripts/studio-items.js"></script>
+  <script defer src="scripts/studio-picks.js"></script>
+  <script defer src="scripts/studio-controls.js"></script>
   <script defer src="scripts/still-room.js"></script>
   <script defer src="scripts/room.js"></script>
   <script defer src="scripts/demos.js"></script>
@@ -41,8 +44,9 @@
       <div class="room-stage" id="room-stage" role="group" aria-label="工作室场景，拖动或用方向键环顾，滚轮或加减键缩放，Home 返回工作台" tabindex="0" data-mode="poster">
         <picture class="scene-art" id="scene-art"><source media="(max-aspect-ratio: 11/20)" srcset="assets/scene/desk-phone.webp"><source media="(max-aspect-ratio: 11/10)" srcset="assets/scene/desk-portrait.webp"><img id="scene-image" src="assets/scene/desk.webp" alt="" draggable="false" fetchpriority="high"></picture>
         <div class="room-tint"></div>
-        <div class="hotspots" id="hotspots" aria-label="桌上的项目"></div>
+        <div class="hotspots" id="hotspots" aria-label="工作室物件"></div>
       </div>
+      <output id="object-hint" class="object-hint" hidden></output>
       <header class="topbar">
         <a class="signature" href="#workbench" aria-label="Mao Pengyun，返回工作台"><span class="monogram" aria-hidden="true">mp<span>.</span></span><span class="signature-label">个人工作室</span></a>
         <nav aria-label="主导航"><a class="current" href="#workbench" aria-current="location">工作台</a><a href="#resume" data-project-link="sources">个人简历</a><a class="nav-git" data-github href="https://github.com/Maopy114" aria-label="在 GitHub 查看 Maopy114"><svg class="icon"><use href="#i-github"/></svg><span>GitHub</span></a></nav>
@@ -64,7 +68,10 @@
           <button type="button" class="physical-target" data-on-object="power" aria-label="开发板电源" aria-pressed="false"></button>
           <label class="physical-target fader-target" data-on-object="dim"><input id="brightness" type="range" min="0" max="100" step="5" value="70" aria-label="推子亮度"></label>
         </div>
-        <footer class="object-caption" id="board-caption" hidden><span>按下电源 · 拖动推子</span><output id="board-output" aria-live="polite">电源关</output></footer>
+        <div id="station-pads" class="object-controls" hidden></div>
+        <canvas id="station-glass" width="640" height="400" aria-hidden="true" hidden></canvas>
+        <footer class="object-caption station-tools" id="station-tools" hidden></footer>
+        <footer class="object-caption" id="board-caption" hidden><span>按下电源 · 拖动推子</span><output id="board-output" aria-live="polite">电源关</output><a href="#project/scope">看示波器 ↗</a></footer>
         <footer class="object-caption" id="drawing-caption" hidden><span id="paper-selection" aria-live="polite"></span><a id="open-cad" href="#resume/cad/SM-101">查看三维模型 <span aria-hidden="true">↗</span></a></footer>
         <section class="crt-browser" id="crt-browser" aria-label="电脑中的个人网站" hidden>
           <header class="browser-bar"><span class="browser-globe" aria-hidden="true">◎</span><span id="window-title">个人简历</span><span class="browser-bar-lines" aria-hidden="true"></span></header>

@@ -2,7 +2,7 @@
 
 (() => {
   const config = window.WORKSHOP;
-  const pathFor = id => id==="sources" ? "#resume" : "#project/"+id;
+  const studio=window.Studio;
 
   document.title = config.name + " · 个人工作台";
   document.querySelector(".signature").setAttribute("aria-label", config.name + "，返回工作台");
@@ -21,7 +21,8 @@
   const fader=document.querySelector("#brightness"),paperButtons=[...document.querySelectorAll("#paper-targets button")];
   const background=[...document.querySelectorAll(".skip-link,.topbar,.room-stage,.room-controls")];
   const back=document.querySelector("#browser-back"),forward=document.querySelector("#browser-forward");
-  const resume=window.createResumeBrowser(config),room=window.createWorkshopRoom(config,openProject);
+  const resume=window.createResumeBrowser(config),station=window.createStudioControls();
+  const room=window.createWorkshopRoom(config,openProject);
   const units={"TK-01":"储料罐","SM-101":"卧式砂磨机","P-02":"输送泵"};
   let powered=false,brightness=70,unit="SM-101",active="",address="",generation=0;
   let originScroll=0,origin=null,session="",trail=[],step=-1,enteredFromRoom=false;
@@ -30,7 +31,7 @@
     if(typeof hash!=="string")return null;
     if(hash==="#project/sources"||hash==="#about")hash="#resume";
     if(hash==="#projects")hash="#resume/work";
-    if(hash==="#project/board"||hash==="#project/drawing")return {id:hash.slice(9),hash};
+    if(hash.startsWith("#project/")){const id=hash.slice(9);if(studio.items[id]?.href===hash)return {id,hash};}
     if(hash.startsWith("#resume/work/")){
       const slug=hash.slice("#resume/work/".length);
       return config.resume.works.some(work=>work.slug===slug)?{id:"sources",hash,path:"work/"+slug}:null;
@@ -50,7 +51,13 @@
     history.pushState({deskSession:session,step},"",next.hash);
     syncRoute();
   }
-  function openProject(id,trigger){navigate(pathFor(id),trigger);}
+  function openProject(id,trigger){
+    const item=studio.items[id];if(!item)return;
+    if(item.href){navigate(item.href,trigger);return;}
+    if(id==="record")document.querySelector("#sound-toggle").click();
+    else if(id==="lamp"||id==="roomLight")studio.change({[id]:!studio.state[id]});
+    else room.view(id);
+  }
   function leave(){
     if(!active&&!address)return;
     if(enteredFromRoom&&history.state?.deskSession===session){
@@ -79,10 +86,13 @@
     if(active==="board"){
       stillSource(still,"control-board-off");stillSource(lit,"control-board-on");stillSource(controlAtlas,"control-settings");
       lit.style.opacity=powered?brightness/100:0;drawFlatControls();
-    }else stillSource(still,active==="drawing"?"print-"+unit:"resume-shell");
+    }else if(active==="drawing"||active==="sources")stillSource(still,active==="drawing"?"print-"+unit:"resume-shell");
+    else stillSource(still,"stations/"+(active==="model"&&studio.state.roof?"model-open":active==="cabinet"&&studio.state.drawer>=0?"drawer-"+studio.state.drawer:active));
   }
   new MutationObserver(updateStill).observe(document.querySelector("#room-stage"),{attributes:true,attributeFilter:["data-mode"]});
+  document.addEventListener("studio-change",updateStill);
   function updateBoard(){
+    studio.change({powered,brightness});
     power.setAttribute("aria-pressed",String(powered));fader.value=String(brightness);
     fader.setAttribute("aria-valuetext",brightness+"%");
     document.querySelector("#board-output").textContent=powered?"已通电 · "+brightness+"%":"电源关 · "+brightness+"%";
@@ -109,7 +119,7 @@
       document.querySelector("#"+(key==="drawing"?"paper":key)+"-targets").hidden=id!==key;
       document.querySelector("#"+key+"-caption").hidden=id!==key;
     }
-    screen.hidden=id!=="sources";
+    screen.hidden=id!=="sources";station.show(id);
   }
   async function syncRoute(){
     const next=parse(location.hash),hash=next?.hash||"";
@@ -146,8 +156,8 @@
       title=resume.render(next.path);publish({id:"sources"});updateStill();
       document.querySelector("#browser-page").focus({preventScroll:true});
     }else{
-      if(active==="board")updateBoard();else updatePaper();
-      title=active==="board"?"开发板":"工程图纸";
+      if(active==="board")updateBoard();else if(active==="drawing")updatePaper();
+      updateStill();title=studio.items[active]?.title||(active==="board"?"开发板":"工程图纸");
       returnButton.focus({preventScroll:true});
     }
     view.setAttribute("aria-label",title);
@@ -167,6 +177,7 @@
   const SoundContext = window.AudioContext || window.webkitAudioContext;
   let context, gain, playing = false, busy = false;
   function soundLabel() {
+    studio.change({record:playing});
     sound.setAttribute("aria-pressed",String(playing));
     sound.setAttribute("aria-label",playing ? "关闭环境音" : "开启环境音");
     document.querySelector("#sound-label").textContent = playing ? "环境音 开" : "环境音 关";

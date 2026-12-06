@@ -131,13 +131,17 @@ export function makeElectronics(scene,room,h) {
   }
   packageIC(-10,0,27,27,12);identification(root,-10,top+4.13,0,24.5,23,["MP / IO","MCU-32","24  08"]);
   packageIC(27,12,9.8,9.8,4);
+  const pwmPin=new T.Vector3();
   for(const side of [-1,1])for(let i=0;i<14;i++){
     const x=-52.5+i*8.05,z=side*40;
     p.cylinder(h.brass,2.05,2.05,.32,x,top+.18,z,12);
     p.box(black,7.9,4.2,5.8,x,top+2.5,z,.55);
     p.box(h.brass,1.16,7.4,1.16,x,top+6.1,z,.12);
     p.add(new T.ConeGeometry(.80,1.25,4),h.brass,x,top+10.4,z,0,Math.PI/4);
+    if(side===-1&&i===13)pwmPin.set(x,top+10.4,z);
   }
+  p.box(black,4.3,7.8,4.3,pwmPin.x,pwmPin.y+1.8,pwmPin.z,.65);
+  p.box(h.orange,4.5,1.1,4.5,pwmPin.x,pwmPin.y+4.3,pwmPin.z,.45);
   // USB-C receptacle with a rolled metal rim, recessed tongue and two rows of contacts.
   p.add(profile([[20,8,2.9,-5],[20.4,8.4,3,-3],[20.4,8.4,3,5],[19.8,8.1,3,5.55],[17.4,5.8,2,5.55],[17.4,5.8,2,-1]],
     {front:false,steps:6}),h.alloy,-68,top+5.1,-2,0,-Math.PI/2);
@@ -199,5 +203,6 @@ export function makeElectronics(scene,room,h) {
     strip.update(powered,brightness);
   }
   setControls(false,70);
-  return {group:root,controls:strip.points,setControls};
+  const signalOutput=root.localToWorld(pwmPin.add(new T.Vector3(0,5.7,0)));
+  return {group:root,controls:strip.points,setControls,signalOutput};
 }

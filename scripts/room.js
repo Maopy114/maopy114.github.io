@@ -16,6 +16,17 @@ window.createWorkshopRoom = function createWorkshopRoom(config, openProject) {
   for(const link of document.querySelectorAll('.topbar a[href="#workbench"]'))
     link.addEventListener("click",()=>document.querySelector("#room-reset").click());
   const markers=new Map(),browser=document.querySelector("#crt-browser");
+  const hint=document.querySelector("#object-hint"),{items,state}=window.Studio;
+  let hovered="";
+  function onHover(id){
+    hovered=id;
+    const labels={door:stage.dataset.view==="whole"?"从门口回到室内":"从门口看全屋",record:state.record?"暂停雨声唱片":"播放雨声唱片",lamp:state.lamp?"关闭工作灯":"打开工作灯",roomLight:state.roomLight?"关闭室内照明":"打开室内照明"};
+    hint.textContent=labels[id]||items[id]?.label||"";hint.hidden=!hint.textContent||Boolean(current);
+  }
+  function environment(){
+    stage.dataset.deskLight=state.lamp?"on":"off";stage.dataset.roomLight=state.roomLight?"on":"off";
+  }
+  document.addEventListener("studio-change",()=>{environment();onHover(hovered);});environment();
   const pads=new Map([...document.querySelectorAll("[data-on-object]")].map(el=>[el.dataset.onObject,el]));
   const referenceFrame=[1000,700];
   const screenHeightShare=.75;
@@ -25,6 +36,12 @@ window.createWorkshopRoom = function createWorkshopRoom(config, openProject) {
   };
   function placeControls(points) {
     const w=stage.clientWidth,h=stage.clientHeight;
+    if(points.pads){
+      for(const [id,[x1,y1,x2,y2]] of Object.entries(points.pads)){
+        const el=id==="glass"?document.querySelector("#station-glass"):document.querySelector('[data-pad="'+CSS.escape(id)+'"]');
+        if(el)Object.assign(el.style,{left:((x1+x2)*50)+"%",top:((y1+y2)*50)+"%",width:((x2-x1)*100)+"%",height:((y2-y1)*100)+"%"});
+      }return;
+    }
     if(points.screen){
       const [[x1,y1],[x2,y2]]=points.screen;
       const left=Math.max(4,w*x1),right=Math.min(w-4,w*x2);
@@ -48,6 +65,12 @@ window.createWorkshopRoom = function createWorkshopRoom(config, openProject) {
       // The still uses the same face-on camera and height as the live 16:10 LCD.
       const halfWidth=screenHeightShare*h*(16/10)/(2*w),halfHeight=screenHeightShare/2;
       placeControls({screen:[[.5-halfWidth,.5-halfHeight],[.5+halfWidth,.5+halfHeight]]});
+    }else if(items[current]?.dir){
+      const key=current==="model"&&state.roof?"model-open":current==="cabinet"&&state.drawer>=0?"drawer-"+state.drawer:current;
+      const lookup=window.StudioPicks?.screens[key];if(!lookup)return;
+      const fit=Math.min(w/1000,h/700),dw=fit*1000,dh=fit*700;
+      const rects={};for(const [id,r] of Object.entries(lookup))rects[id]=r.map((v,i)=>i%2?((h-dh)/2+v*dh)/h:((w-dw)/2+v*dw)/w);
+      placeControls({pads:rects});
     }else if(stillPoints[current]){
       const scale=Math.min(w/referenceFrame[0],h/referenceFrame[1]),dw=referenceFrame[0]*scale,dh=referenceFrame[1]*scale;
       const fitted=Object.fromEntries(Object.entries(stillPoints[current]).map(([k,[x,y]])=>[k,[(w-dw+2*x*dw)/(2*w),(h-dh+2*y*dh)/(2*h)]]));
@@ -60,12 +83,15 @@ window.createWorkshopRoom = function createWorkshopRoom(config, openProject) {
     lastDemo=event.detail;
     live?.applyDemo(lastDemo);
   });
-  for(const project of config.projects){
-    const a=document.createElement("a");
-    a.className="object-entry";a.href=project.id==="sources"?"#resume":"#project/"+project.id;a.dataset.projectLink=project.id;
-    a.setAttribute("aria-label",project.id==="sources"?"打开个人简历":"打开"+project.object);
-    rack.append(a);markers.set(project.id,a);
+  for(const item of Object.values(items)){
+    const a=document.createElement(item.href?"a":"button");a.className="object-entry";a.hidden=true;
+    if(item.href)a.href=item.href;else a.type="button";
+    a.dataset.projectLink=item.id;a.setAttribute("aria-label",({sources:"打开个人简历",drawing:"打开工程图纸",board:"打开开发板"})[item.id]||item.label);
+    a.addEventListener("click",e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();openProject(item.id,a);});
+    a.addEventListener("focus",()=>onHover(item.id));a.addEventListener("blur",()=>onHover(""));
+    rack.append(a);markers.set(item.id,a);
   }
+  document.addEventListener("studio-pad-layout",()=>{if(live)live.layout();else if(current)placeStillControls();});
   function placePosterShape(marker,shape,w,h,dw,dh) {
     const xs=shape.map(([x])=>(w-dw)/2+x*dw),ys=shape.map(([,y])=>(h-dh)/2+y*dh);
     const left=Math.min(...xs),top=Math.min(...ys),right=Math.max(...xs),bottom=Math.max(...ys);
@@ -76,7 +102,10 @@ window.createWorkshopRoom = function createWorkshopRoom(config, openProject) {
     marker.style.setProperty("--poster-shape","polygon("+polygon.join(",")+")");
   }
   function placeFallback() {
-    if(stillRoom?.active){if(current)placeStillControls();stillRoom.place();return;}
+    if(stillRoom){
+      if(current&&stillRoom.active)placeStillControls();
+      stillRoom.place();return;
+    }
     placeDesk();
   }
   function placeDesk() {
@@ -99,7 +128,7 @@ window.createWorkshopRoom = function createWorkshopRoom(config, openProject) {
   }
   function posterMode() {
     live=null;fallback=true;stage.dataset.mode="poster";stage.dataset.focus="";stage.dataset.hover="";
-    stillRoom ||= window.createStillRoom(stage,markers,placeDesk);
+    stillRoom ||= window.createStillRoom(stage,markers,placeDesk,openProject,onHover);
     stillRoom.setFocus(current);
     document.querySelector(".hero").classList.toggle("room-focused",Boolean(current));
     placeFallback();
@@ -112,7 +141,7 @@ window.createWorkshopRoom = function createWorkshopRoom(config, openProject) {
   } else {
     stage.dataset.mode="loading";
     loading=import("./room-view.js").then(module=>module.enterRoom({
-      config,stage,markers,openProject,onLost:posterMode,onLayout:placeControls,screenHeightShare
+      config,stage,markers,openProject,onLost:posterMode,onLayout:placeControls,onHover,screenHeightShare
     })).then(controller=>{
       live=controller;
       if(current && !pendingFocus){
@@ -123,8 +152,9 @@ window.createWorkshopRoom = function createWorkshopRoom(config, openProject) {
     }).catch(error=>{console.warn("工作室已切换到静态视图。",error);posterMode();return null;});
   }
   return {
+    view(id){if(live)live.view(id);else stillRoom?.view(id);},
     async focus(id, instant=false) {
-      current=id||""; lastDemo=null;
+      current=id||""; lastDemo=null;onHover("");
       stillRoom?.setFocus(current);
       const ticket=++sequence;
       document.querySelector(".hero").classList.toggle("room-focused",Boolean(current));

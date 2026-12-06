@@ -104,3 +104,20 @@ body.station-open{overflow:hidden}
 .room-stage[data-still-view="whole"] .scene-art,.room-stage[data-still-view="pano"] .scene-art{visibility:hidden}
 .room-stage[data-still-view="pano"] .object-entry[data-project-link="sources"]{width:clamp(60px,14vw,150px);height:clamp(35px,8vh,72px);clip-path:none}
 .room-stage[data-mode="poster"]{cursor:grab}
+.object-hint{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:var(--gutter);z-index:4;padding:4px 9px;background:#142628ed;color:#f2e6c8;border-left:2px solid #d2a173;font-size:13px;pointer-events:none}
+.room-focused .object-hint{display:none}
+.station-pad{display:block;position:absolute;transform:translate(-50%,-50%);border:0;background:transparent;padding:0;border-radius:2px;pointer-events:auto}
+.station-pad:hover,.station-pad:focus-visible{outline:2px solid #ebc890;background:#e4c87f12}
+.station-tools{max-width:calc(100% - 12px);gap:9px;justify-content:center;flex-wrap:wrap}
+.station-tools button{background:#30413c;border:1px solid #7d8a79;color:#f3e8ce;border-radius:3px;padding:4px 9px;font:inherit}
+.station-tools output{white-space:nowrap}
+#station-glass{position:absolute;pointer-events:none;transform:translate(-50%,-50%);z-index:1;border-radius:5%}
+.hero:has(.room-stage[data-mode="scene"]) #station-glass{display:none}
+@media(max-width:640px){.object-hint{bottom:57px}.station-tools{gap:5px}.station-tools button{padding:3px 5px}}
+@media(pointer:coarse){
+  #object-view[data-station="scope"] .station-pad,#object-view[data-station="clock"] .station-pad{min-width:36px;min-height:36px}
+}
+.room-stage[data-hit-map="ready"] .object-entry{pointer-events:none}
+.room-stage[data-hit-map="ready"][data-still-view="desk"] :is([data-project-link="sources"],[data-project-link="board"],[data-project-link="drawing"]){pointer-events:auto}
+.room-stage[data-mode="poster"][data-room-light="off"] :is(.scene-art,.still-panorama,.still-cutaway){filter:brightness(.56)}
+.room-stage[data-mode="poster"][data-desk-light="off"][data-room-light="on"] :is(.scene-art,.still-panorama,.still-cutaway){filter:brightness(.82)}

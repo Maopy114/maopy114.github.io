@@ -9,10 +9,10 @@ const corners=[];
 for(const x of [-1.86,1.56])for(const y of [-.15,2.71])for(const z of [-2.16,1.06])corners.push(vector(x,y,z).sub(centre));
 
 export function studioCamera() {
-  let overview=false,yaw=deskYaw,pitch=deskPitch,travel=0;
+  let centred=false,overview=false,yaw=deskYaw,pitch=deskPitch,travel=0;
   let azimuth=entryAngle,elevation=.55,scale=1;
   function reset() {
-    overview=false;yaw=deskYaw;pitch=deskPitch;travel=0;azimuth=entryAngle;elevation=.55;scale=1;
+    centred=false;overview=false;yaw=deskYaw;pitch=deskPitch;travel=0;azimuth=entryAngle;elevation=.55;scale=1;
   }
   function turn(horizontal,vertical) {
     if(overview){
@@ -41,7 +41,7 @@ export function studioCamera() {
     const at=vector(.055+.20*Math.sin(deskYaw),aspect<.95?.955:.982,-1.49);
     const direction=(a,p)=>vector(Math.sin(a)*Math.cos(p),-Math.sin(p),Math.cos(a)*Math.cos(p));
     const pos=at.clone().addScaledVector(direction(deskYaw,deskPitch),1.74);
-    const away=smoothstep(1-Math.cos(yaw-deskYaw),0,.76);
+    const away=centred?1:smoothstep(1-Math.cos(yaw-deskYaw),0,.76);
     pos.lerp(vector(-.11,1.51,-.26),away);
     const dir=direction(yaw,pitch);
     pos.addScaledVector(dir,travel);pos.x=clamp(pos.x,-1,.80);pos.z=clamp(pos.z,-.74,.53);pos.y=clamp(pos.y,.83,2.22);
@@ -50,5 +50,5 @@ export function studioCamera() {
     const fov=clamp(lerp(homeFov,aspect<.95?83:69,away)+travel*18,32,94);
     return {pos,at:pos.clone().addScaledVector(dir,-1.74),fov};
   }
-  return {pose,turn,zoom,reset,toggle(){overview=!overview;},get overview(){return overview;}};
+  return {pose,turn,zoom,reset,centre(){reset();centred=true;pitch=-.09;},toggle(){overview=!overview;},get overview(){return overview;}};
 }

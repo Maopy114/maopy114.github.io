@@ -7,7 +7,7 @@ function timber(veneer,tint) {
 
 function entrance(wall,m) {
   const root=groupAt(wall,.73,0,.998,Math.PI),p=new Parts();
-  root.name="Panelled studio door";
+  root.name="Panelled studio door";root.userData.projectId="door";
   const paint=finish("#3f534c",.63), panel=finish("#4e6257",.70);
   const trim=finish("#b2a78c",.68), reveal=finish("#303931",.86);
   p.box(reveal,888,2092,19,0,1046,12);
@@ -35,9 +35,10 @@ function entrance(wall,m) {
   p.cylinder(m.brass,13,13,44,337,1015,79,20,Math.PI/2);
   p.box(m.brass,91,15,18,303,1015,103,6);
   for(const y of [924,1039])p.cylinder(m.darkInk,2.4,2.4,1,337,y,59.5,10,Math.PI/2);
-  p.box(trim,82,112,10,605,1147,11,5);
-  p.box(m.linen,27,62,9,605,1147,20,3);
   p.build(root);
+  const rocker=new T.Group(),switchParts=new Parts();rocker.userData.projectId="roomLight";root.add(rocker);
+  switchParts.box(trim,82,112,10,605,1147,11,5);switchParts.box(m.linen,27,62,9,605,1147,20,3);
+  switchParts.build(rocker);
 }
 
 function blueprint() {
@@ -80,27 +81,34 @@ function blueprint() {
 }
 function framedPlan(wall,wood) {
   const root=groupAt(wall,-.82,1.53,.994,Math.PI),p=new Parts();
-  root.name="Framed north-light roof study";
+  root.name="Framed north-light roof study";root.userData.projectId="plan";
   const mat=finish("#d0c8a8",.86);
   p.box(wood,1100,744,39,0,0,20,4);p.box(mat,1065,712,3,0,0,41);
   for(const x of [-537,537])p.box(wood,23,731,15,x,0,43,2);
   for(const y of [-360,360])p.box(wood,1078,22,15,0,y,43,2);
   p.build(root);
-  plane(root,972,638,finish("#ffffff",.85,0,{map:blueprint()}),0,0,44);
+  const sheet=blueprint();
+  plane(root,972,638,finish("#ffffff",.85,0,{map:sheet}),0,0,44);
+  return sheet;
 }
 
-function architectModel(p,m) {
+function architectModel(parent,m) {
+  const body=new T.Group(),lid=new T.Group(),p=new Parts();body.userData.projectId=lid.userData.projectId="model";parent.add(body,lid);
   const timber=finish("#baa881",.76),glazing=finish("#637f7e",.34,.20),roof=finish("#9faf9d",.70);
   p.box(m.rubber,407,8,206,16,755,28,2);
   p.box(timber,419,11,217,16,764,28,2);
   const x0=-149, z=-37, total=332,depth=128;
-  p.box(glazing,total,68,depth,x0+total/2,806,z+depth/2);
+  p.box(timber,total,3,depth,x0+total/2,771,z+depth/2);
+  for(const end of [z,z+depth])p.box(glazing,total,68,2,x0+total/2,806,end);
+  for(const x of [x0,x0+total])p.box(glazing,2,68,depth,x,806,z+depth/2);
+  for(let i=0;i<=3;i++){const x=x0+i*total/3;p.box(timber,4,64,4,x,805,z+depth/2);p.box(timber,5,4,depth,x,837,z+depth/2);}
   for(const side of [z-1,z+depth+1]){
     p.box(timber,total,5,4,x0+total/2,778,side);
     p.box(timber,total,4,4,x0+total/2,812,side);
     p.box(timber,total,4,4,x0+total/2,840,side);
     for(let i=0;i<=12;i++)p.box(timber,3,68,4,x0+i*total/12,806,side);
   }
+  p.build(body);
   for(let i=0;i<3;i++){
     const x=x0+i*total/3, rise=40,span=total/3;
     const shape=new T.Shape();shape.moveTo(0,0);shape.lineTo(0,rise);shape.lineTo(span,0);shape.closePath();
@@ -109,30 +117,37 @@ function architectModel(p,m) {
     p.box(glazing,2,31,depth-7,x-1,859,z+depth/2);
     for(let k=0;k<5;k++)p.box(timber,4,33,2,x-2,859,z+8+k*28);
   }
+  p.build(lid);return lid;
 }
 function flatFile(scene,m,wood) {
   const root=groupAt(scene,-.83,0,.745,Math.PI), p=new Parts();
-  root.name="Plan chest and architectural maquette";
+  root.name="Plan chest and architectural maquette";root.userData.projectId="cabinet";
   const enamel=finish("#59655e",.54,.22),face=finish("#778174",.51,.16),shadow=finish("#323b36",.79);
   p.box(shadow,1058,60,370,0,36,-12,4);
-  p.box(enamel,1135,643,442,0,377,0,7);
+  for(const x of [-553,553])p.box(enamel,29,643,442,x,377,0,4);
+  p.box(enamel,1116,631,14,0,377,-212,3);p.box(enamel,1116,16,428,0,65,0,3);
   p.box(wood,1172,38,466,0,727,0,5);
-  p.box(shadow,1078,602,8,0,378,223,3);
-  const cards=canvasMap(512,256,(c,w,h)=>{
-    c.fillStyle="#c6ba92";c.fillRect(0,0,w,h);c.strokeStyle="#8a8469";c.lineWidth=4;c.strokeRect(7,7,w-14,h-14);
-    lettering(c,"DRAWINGS",22,103,61,"#3b4238",true);lettering(c,"STUDIO  FILE",24,179,39,"#4c5648");
-  });
-  const tag=finish("#ffffff",.8,0,{map:cards});
-  for(let i=0;i<5;i++){
-    const y=142+i*117;
-    p.box(face,1065,109,18,0,y,232,3);
+  p.box(shadow,1078,602,8,0,378,-201,3);
+  const drawers=[];
+  for(let i=0;i<window.Studio.files.length;i++){
+    const file=window.Studio.files[i],y=610-i*117,drawer=new T.Group(),parts=new Parts();root.add(drawer);drawers.push(drawer);
+    parts.box(face,1065,109,18,0,y,232,3);
+    parts.box(m.darkInk,1030,5,250,0,y-46,99);
+    parts.box(m.linen,810,8,218,0,y-34,117,3);
+    const sheet=canvasMap(490,145,(c,w,h)=>{c.fillStyle="#c8c3a7";c.fillRect(0,0,w,h);c.strokeStyle="#718177";c.strokeRect(7,7,w-14,h-14);lettering(c,file.code,23,52,26,"#3e584f",true);lettering(c,file.name,25,100,26,"#435a51");for(let j=0;j<4;j++)stroke(c,[[245+j*36,107],[260+j*36,44],[278+j*36,107]],"#738c7c",2);});
+    plane(drawer,802,215,finish("#fff",.86,0,{map:sheet}),0,y-29.5,117,UP);
     for(const x of [-302,302]){
-      for(const sign of [-1,1])p.box(m.brass,12,18,20,x+sign*56,y+2,252,3);
-      p.box(m.brass,124,11,13,x,y+4,266,4);
+      for(const sign of [-1,1])parts.box(m.brass,12,18,20,x+sign*56,y+2,252,3);
+      parts.box(m.brass,124,11,13,x,y+4,266,4);
     }
-    p.box(m.brass,104,41,4,0,y,244,2);plane(root,91,30,tag,0,y,246.3);
+    const card=canvasMap(440,120,(c,w,h)=>{
+      c.fillStyle="#dcceac";c.fillRect(0,0,w,h);lettering(c,file.name,w/2,82,57,"#384c40",true,"center");
+    });
+    parts.box(m.brass,240,64,4,0,y,244,2);plane(drawer,224,54,finish("#fff",.78,0,{map:card}),0,y,246.6);
+    parts.build(drawer);
   }
-  architectModel(p,m);
+  const roof=architectModel(root,m),rolled=new T.Group();rolled.userData.projectId="plan";root.add(rolled);
+  p.build(root);
   const roll=finish("#c3b99d",.87);
   // Rolled drawings lie alongside the model, each with a hollow paper core and a band.
   for(let i=0;i<3;i++){
@@ -141,11 +156,12 @@ function flatFile(scene,m,wood) {
     p.cylinder(m.edge,24.8,24.8,27,x,y,9,28,Math.PI/2);
     p.cylinder(m.recess,9,9,1,x,y,153.8,20,Math.PI/2);
   }
-  p.build(root);
+  p.build(rolled);
+  return {roof,drawers};
 }
 function stool(scene,m,wood) {
   const root=groupAt(scene,-.72,0,-.93,-.22),p=new Parts();
-  root.name="Drafting stool";
+  root.name="Drafting stool";root.userData.projectId="seat";
   for(let i=0;i<4;i++){
     const a=Math.PI*(i+.5)/2,point=(r,y)=>[r*Math.cos(a),y,r*Math.sin(a)];
     p.tube(wood,[point(179,8),point(151,178),point(108,437)],15,12,10);
@@ -161,13 +177,13 @@ function stool(scene,m,wood) {
 }
 function ceilingLight(scene,m) {
   const root=groupAt(scene,-.21,2.697,-.33),p=new Parts();
-  root.name="Opal ceiling fixture";
+  root.name="Opal ceiling fixture";root.userData.projectId="roomLight";
   p.cylinder(m.brass,175,179,21,0,-11,0,64);
   p.cylinder(m.darkInk,169,168,8,0,-25,0,64);
   const opal=finish("#e2d7ba",.38,0,{emissive:"#f4d4a2",emissiveIntensity:.48});
   p.add(new T.LatheGeometry([[0,-86],[73,-83],[119,-75],[147,-60],[157,-43],[158,-30],[0,-30]].map(x=>new T.Vector2(...x)),72),opal);
   p.add(new T.TorusGeometry(159,4,8,72),m.brass,0,-33,0,Math.PI/2);
-  p.build(root);return root;
+  p.build(root);root.userData.lightMaterial=opal;return root;
 }
 
 export function completeStudio(scene,m,veneer) {
@@ -180,7 +196,7 @@ export function completeStudio(scene,m,veneer) {
   const contact=new T.MeshBasicMaterial({map:shadeOnWall,transparent:true,opacity:.55,depthWrite:false,toneMapped:false});
   plane(wall,1.20,.82,contact,-.82,1.524,.986,0,Math.PI);
   plane(wall,1.04,2.35,contact,.73,1.065,.989,0,Math.PI);
-  entrance(wall,m);framedPlan(wall,wood);flatFile(scene,m,wood);stool(scene,m,wood);
+  entrance(wall,m);const roofPlan=framedPlan(wall,wood),cabinet=flatFile(scene,m,wood);stool(scene,m,wood);
   const shade=canvasMap(96,96,(c,w,h)=>{
     const g=c.createRadialGradient(w/2,h/2,3,w/2,h/2,w/2);
     g.addColorStop(0,"rgba(37,24,16,.44)");g.addColorStop(.60,"rgba(37,24,16,.26)");g.addColorStop(1,"rgba(37,24,16,0)");
@@ -188,5 +204,5 @@ export function completeStudio(scene,m,veneer) {
   });
   const shadow=new T.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false,toneMapped:false});
   plane(scene,1.56,.77,shadow,-.83,.003,.713,UP);plane(scene,.52,.48,shadow,-.72,.010,-.93,UP);
-  return {wall,ceiling:ceilingLight(scene,m)};
+  return {wall,roofPlan,...cabinet,ceiling:ceilingLight(scene,m)};
 }

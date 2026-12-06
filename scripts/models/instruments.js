@@ -2,7 +2,7 @@ import * as T from "three";
 import {Parts,canvasMap,finish,groupAt,hideMaterials,lettering,plane,profile,screw,stroke} from "./model-tools.js";
 import {glassScreen,scopeDisplay} from "./displays.js";
 
-function knob(p,h,x,y,r,angle,accent=false) {
+function knob(root,p,h,x,y,r,angle,accent=false) {
   const z=5.5;
   p.cylinder(h.recess,r+2,r+2,2,x,y,z,36,Math.PI/2);
   p.cylinder(h.rubber,r,r,11,x,y,z+5.2,40,Math.PI/2);
@@ -11,7 +11,8 @@ function knob(p,h,x,y,r,angle,accent=false) {
     p.add(new T.BoxGeometry(1.3,2.2,8),h.teal,x+(r-.25)*Math.sin(a),y+(r-.25)*Math.cos(a),z+5.7,0,0,-a);
   }
   p.cylinder(accent?h.orange:h.edge,r-1.5,r-1,2,x,y,z+11.8,36,Math.PI/2);
-  p.add(new T.BoxGeometry(1.4,r*.57,.6),h.linen,x+Math.sin(angle)*r*.52,y+Math.cos(angle)*r*.52,z+13.1,0,0,-angle);
+  const pivot=new T.Group(),mark=new T.Mesh(new T.BoxGeometry(1.4,r*.57,.65),h.linen);
+  pivot.position.set(x,y,z+13.1);mark.position.y=r*.52;pivot.add(mark);root.add(pivot);pivot.rotation.z=-angle;return pivot;
 }
 function scopePanel() {
   return canvasMap(1080,660,(c,w,h)=>{
@@ -42,8 +43,9 @@ export function makeScope(scene,room,h) {
   plane(root,435,260,finish("#ffffff",.53,.18,{map:scopePanel()}),0,153,6.2);
   p.add(profile([[248,173,14,-2],[248,173,14,12],[241,167,13,17],[221,148,11,17],[212,141,10,8]],{front:false,steps:6}),h.teal,-81,157,4);
   p.add(profile([[213,142,10,8],[208,138,9,9],[205,135,9,4]],{back:false,front:false,steps:6}),h.rubber,-81,157,5);
-  glassScreen(root,207,138,9,6,scopeDisplay(),-81,157,10.1);
-  for(const [x,y,r,a,accent] of [[79,186,13,.7,false],[151,186,13,-.65,true],[79,111,10,.8,false],[151,111,10,-.4,false]])knob(p,h,x,y,r,a,accent);
+  root.userData.projectId="scope";
+  const signal=scopeDisplay(),glass=glassScreen(root,207,138,9,6,signal.map,-81,157,10.1);
+  const dials=[[79,186,13,.7,false],[151,186,13,-.65,true],[79,111,10,.8,false],[151,111,10,-.4,false]].map(args=>knob(root,p,h,...args));
   for(const x of [77,134]){
     p.cylinder(h.steel,8.5,8.5,3,x,44,9.2,6,Math.PI/2);p.cylinder(h.alloy,6.3,6.3,9,x,44,14.2,24,Math.PI/2);
     p.cylinder(h.recess,4.6,4.6,1.3,x,44,19.4,24,Math.PI/2);p.cylinder(h.brass,1.25,1.25,1.5,x,44,20.1,16,Math.PI/2);
@@ -58,29 +60,15 @@ export function makeScope(scene,room,h) {
     p.cylinder(h.alloy,8,8,9,side*232,182,-159,20,0,Math.PI/2);
     p.tube(h.steel,[[side*233,182,-159],[side*237,189,-164],[side*236,281,-190],[side*217,300,-194]],4.4,20);
   }
+  // The measuring lead is locked onto CH1. CH2 keeps its open socket.
+  p.cylinder(h.alloy,8.1,8.1,12,77,44,23,16,Math.PI/2);
+  p.cylinder(h.rubber,6.5,5.3,14,77,44,35,16,Math.PI/2);
+  for(const z of [32,35,38])p.cylinder(h.seam,6.3,6.3,1,77,44,z,16,Math.PI/2);
+  const channelInput=root.localToWorld(new T.Vector3(77,44,42));
   p.box(h.rubber,432,12,15,0,300,-194,5.2);p.build(root);
-  return {group:root};
-}
-
-export function printWallDrawings(room) {
-  const layouts=["SECTION / 01","FRONT ELEVATION","PARTS / A–A","SIGNAL / 02","FIELD NOTES","CIRCUITS"];
-  ["poster","poster_2","poster_3","poster_4","poster_5","poster_6"].forEach((name,i)=>{
-    const meshes=room.byMat.get(name);if(!meshes?.length)return;
-    const map=canvasMap(380,500,(c,w,h)=>{
-      const dark=i===0||i===4,bg=dark?"#426269":"#c5ba98",ink=dark?"#d5d3b6":"#525d50",thin=dark?"#a8bbb1":"#89917c";
-      c.fillStyle=bg;c.fillRect(0,0,w,h);c.strokeStyle=thin;c.lineWidth=1.5;c.strokeRect(19,21,342,457);
-      lettering(c,layouts[i],32,66,25,ink,true);stroke(c,[[30,83],[348,83]],ink,2);
-      c.save();c.translate(190,251);c.rotate(-.26);
-      for(let k=0;k<7;k++){
-        const y=-72+k*23;c.strokeStyle=k%3===0?ink:thin;c.lineWidth=k%3===0?2.5:1.3;
-        c.beginPath();c.ellipse(0,y,85-k*4,28-k*1.2,0,0,Math.PI*2);c.stroke();
-        if(k<6){stroke(c,[[-85+k*4,y],[-81+k*4,y+23]],thin,1.4);stroke(c,[[85-k*4,y],[81-k*4,y+23]],thin,1.4);}
-      }
-      c.setLineDash([8,5]);stroke(c,[[0,-132],[0,117]],ink,1);c.restore();
-      for(let j=0;j<3;j++){stroke(c,[[223,171+j*52],[271,146+j*52],[319,146+j*52]],thin,1.25);lettering(c,String(j+1).padStart(2,"0"),294,139+j*52,11,ink,true);}
-      stroke(c,[[31,404],[348,404]],ink,2);lettering(c,"MP  /  WORKSHOP",32,447,18,ink,true);lettering(c,"FIG. 0"+(i+1),345,448,13,ink,false,"right");
-    });
-    map.flipY=false;map.needsUpdate=true;
-    for(const mesh of meshes){const u=mesh.material.uniforms;if(u?.albedoMap){u.albedoMap.value=map;u.albedo.value.setRGB(1,1,1);}}
-  });
+  function update(){
+    signal.update();const s=window.Studio.state;
+    const angles=[Math.log2(s.timebase/.5)*.94,Math.log2(s.volts)*.97,s.offset*.82,s.falling?.71:-.71];
+    dials.forEach((d,i)=>{d.rotation.z=-angles[i];});
+  }return {group:root,glass,update,channelInput};
 }

@@ -2,6 +2,18 @@
 
 首页是一间可以 360° 环顾的三维工作室。拖动环顾，滚轮或双指缩放。右下角「全屋」切到可旋转的房间剖视模型，回正按钮或 Home 键回到桌前。用 `?view=room#workbench` 可以直接打开全屋模型。点桌上的联想拯救者 Y7000P 进入个人简历，浏览器窗口贴合笔记本的 16:10 屏幕，可以翻阅作品目录和打开作品原站。点开发板可直接按电源和拖动调光推子。点工程图纸上的位号会圈出设备，并可去电脑里查看对应的三维模型。Esc 或左上角的「工作台」返回全景，Tab 可聚焦物件。
 
+## 工作室里的物件
+
+| 物件 | 可以做什么 |
+| --- | --- |
+| 拯救者 Y7000P、作品书架和画架 | 笔记本屏幕直接显示个人简历。书架上的每本作品集打开对应的原站，画架上的坐标图打开机器人位姿作品。 |
+| 工程图纸、图纸柜 | 从流程图上的位号进入设备装配示意。图纸柜的五层抽屉分别收着流程图、设备装配、屋顶剖面、调光测量和网页资料。 |
+| 开发板、探线和示波器 | 打开开发板电源，推子改变 LED 的占空比。示波器 CH1 接到板上的排针，屏幕按当前占空比显示 3.3 V、1 kHz 的模拟信号。四个旋钮调整时基、垂直量程、基线和触发边沿。 |
+| 采光屋顶模型和墙上图纸 | 点模型提起屋顶，查看柱梁和采光面，再对照墙上的平面和剖面。 |
+| 桌面计时器和墙钟 | 查看本地时间，在桌面计时器开启、暂停或复位 25 分钟专注计时。 |
+| 唱机、唱片和窗户 | 唱机播放窗边雨声，窗前也能启停同一段声音。 |
+| 台灯、室内灯、门、工作凳和地毯 | 分别开关两路灯光。从门口切到全屋视图，点工作凳坐回桌前，点地毯站到屋内环顾。 |
+
 ## 本机预览
 
 在仓库目录运行下列命令，在浏览器打开终端显示的地址。默认使用 [本机 4186 端口](http://127.0.0.1:4186/)。也可以在命令后指定空闲端口。
@@ -10,21 +22,24 @@
 node preview.cjs
 ```
 
-网站由静态文件组成，模型、字体和解码器都随仓库提供。通过 HTTP 打开时会加载 WebGL 2 场景。直接双击 `index.html` 或遇到图形上下文不可用时，页面使用同一房间渲染的六面全景和 16 个剖视角度。拖动可环顾，桌上的物件、开关和简历浏览器仍可操作。系统启用「减少动态效果」时，镜头直接切到物件。
+网站由静态文件组成，模型、字体和解码器都随仓库提供。通过 HTTP 打开时会加载 WebGL 2 场景。直接双击 `index.html` 或遇到图形上下文不可用时，页面使用同一房间渲染的六面全景和 16 个剖视角度。拖动可环顾，可在桌前、全景和剖视中点选画面上可见的物件。系统启用「减少动态效果」时，镜头直接切到物件。
 
 ## 修改内容
 
 | 内容 | 文件 |
 | --- | --- |
 | 姓名、GitHub、介绍、简历作品及网址（`resume.works`）、工作台入口和资料示例 | `site-content.js` |
-| 三维物件入口和镜头构图 | `scripts/room-view.js` 中的 `targets`、`scripts/room-camera.js` |
+| 物件标签、近景构图、抽屉内容和仪表状态 | `scripts/studio-items.js`，相机移动见 `scripts/room-view.js` 和 `scripts/room-camera.js` |
 | 桌面建模 | `scripts/models/terminal.js`（Y7000P 的机身、键盘、转轴和 LCD）、`electronics.js`（开发板）、`drafting.js`（图纸和量具）、`task-lamp.js`（台灯）、`instruments.js`（示波器） |
 | 房间入口、图纸柜、建筑模型、工作凳和剖视墙体 | `scripts/models/studio.js`、`scripts/models/cutaway.js` |
+| 作品书架、实物探线、唱片和工作底图 | `scripts/models/workstations.js`，书名和链接取自 `site-content.js` 中的 `resume.works`（书架展示前四件） |
 | 屏幕画面、桌面和光照 | `scripts/models/displays.js`、`interior.js`、`lighting.js` |
-| 电脑浏览器、页面历史和物件控制 | `scripts/resume.js`、`scripts/site.js` |
+| 电脑浏览器、页面历史和物件控制 | `scripts/resume.js`、`scripts/site.js`、`scripts/studio-controls.js` |
 | 图纸三维示意和文档原文定位 | `scripts/demos.js` |
 | 首页排版、物件控件位置、笔记本屏幕内的网页样式 | `style.css`、`assets/workstation.css`、`scripts/room.js` |
-| 横屏、竖屏和手机的静态首页 | `assets/scene/` 下的 `desk.webp`、`desk-portrait.webp`、`desk-phone.webp`。对应的热点坐标保存在 `site-content.js` 的 `deskPoint`、`portraitPoint`、`phonePoint` |
+| 静态房间、物件特写和可点击区域 | `assets/scene/`、`scripts/studio-picks.js`，由同一个三维场景生成 |
+
+修改模型或书名后，运行本机预览，再用已有 Playwright 和 sharp 的 Node 环境执行 `node tools/capture-studio.cjs`，同步静态图和可点区域。脚本默认连接本机 4186 端口，其他预览地址用 `STUDIO_URL` 指定，浏览器可执行文件用 `STUDIO_BROWSER` 指定。
 
 电脑简历和作品目录可分别通过 `#resume` 和 `#resume/work` 直达。旧地址 `#project/sources` 会打开简历。公开作品按需在模拟浏览器内加载原站，也提供独立打开的链接。
 

@@ -75,13 +75,14 @@ function rainyPane(scene) {
   glass.position.set(.06,1.715,-2.085);glass.renderOrder=8;scene.add(glass);return glass;
 }
 function manuals(scene,room,h) {
-  const names=["I/O LAB","PUMP STUDIES","FIELD NOTES","CIRCUITS"];
+  const names=["PWM / LED","PUMP / CAD","SOURCES","DRAWINGS"];
   const colors=["#a59a73","#8f5d45","#52685f","#485963"];
   const covers=colors.map(c=>finish(c,.81));
   hideMaterials(room,names.flatMap((_,i)=>["tape"+i,"sleeve"+i]));
   const root=groupAt(scene,.452,.776,-1.828);
   names.forEach((name,i)=>{
     const group=new T.Group(),height=[175,186,168,183][i],depth=98+(i%2)*7,w=21+i%3;
+    group.userData.projectId=["scope","drawing","archive","drawing"][i];
     group.position.set(15+i*33,0,Math.sin(i)*4);group.rotation.z=[-.055,.012,-.029,.055][i];root.add(group);
     const p=new Parts();p.box(h.edge,w-3,height-4,depth-3,0,height/2,0,1.2);
     p.box(covers[i],1.4,height,depth,-w/2,height/2,0,.6);p.box(covers[i],1.4,height,depth,w/2,height/2,0,.6);
@@ -93,11 +94,11 @@ function manuals(scene,room,h) {
       c.save();c.translate(w*.62,78);c.rotate(Math.PI/2);lettering(c,name,0,0,40,"#e9dbb9",true);c.restore();
     });
     plane(group,w-.4,height-2,finish("#fff",.73,0,{map:tex}),0,height/2,depth/2+2.05);
-  });
+  });return root;
 }
 export function finishInterior(scene,room,h,veneer) {
-  finishDesk(room,veneer);physicalTop(scene,room,veneer);const rainGlass=rainyPane(scene);manuals(scene,room,h);
+  finishDesk(room,veneer);physicalTop(scene,room,veneer);const rainGlass=rainyPane(scene);const books=manuals(scene,room,h);
   for(const mesh of room.byMat.get("window.4")||[])mesh.material.uniforms.albedo.value.setRGB(.125,.177,.168);
   for(const mesh of room.byMat.get("sill")||[])mesh.material.uniforms.albedo.value.setRGB(.38,.37,.30);
-  return rainGlass;
+  return {rainGlass,books};
 }

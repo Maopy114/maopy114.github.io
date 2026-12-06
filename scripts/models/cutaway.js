@@ -53,7 +53,7 @@ function baseAndCaps(groups,display) {
 }
 export function prepareCutaway(scene,room,props,night,windowImage) {
   const display=new T.Group(), groups={always:new T.Group()}, original=[];
-  const attachments={north:[],east:[],south:[props.studio.wall],west:[]};
+  const attachments={north:[],east:[props.stations.eastWall],south:[props.studio.wall],west:[]};
   for(const side of sides)groups[side]=new T.Group();
   display.add(...Object.values(groups));display.visible=false;scene.add(display);
   for(const [name,meshes] of room.byMat){
@@ -76,7 +76,7 @@ export function prepareCutaway(scene,room,props,night,windowImage) {
   if(windowImage){
     windowImage.colorSpace=T.SRGBColorSpace;
     const pane=plane(groups.north,2.20,1.80,new T.MeshBasicMaterial({map:windowImage,toneMapped:false}),.06,1.70,-2.151);
-    pane.name="View beyond the window";
+    pane.name="View beyond the window";pane.userData.projectId="window";
   }
   original.push(props.studio.ceiling);
   baseAndCaps(groups,display);
