@@ -2,6 +2,7 @@ import * as THREE from "three";
 import {BakedRoom, loadBaked} from "../assets/vendor/scenecv/baked.js";
 import {createWindowView} from "../assets/vendor/scenecv/window-view.js";
 import {placeWorkshopObjects} from "./workshop-objects.js";
+import {loadVeneer} from "./models/interior.js";
 
 const rad = THREE.MathUtils.degToRad;
 const clamp = THREE.MathUtils.clamp;
@@ -22,41 +23,42 @@ export async function enterRoom({stage, config, markers, openProject, onLost}) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.1;
   const camera = new THREE.PerspectiveCamera(43,1,.018,120);
-  const data = await loadBaked(base);
+  const [data,veneer] = await Promise.all([loadBaked(base),loadVeneer(base).catch(()=>null)]);
   const room = new BakedRoom(data,{scene,renderer});
-  const props = placeWorkshopObjects(room,scene,config);
+  const props = placeWorkshopObjects(room,scene,config,renderer,veneer);
   const night = await createWindowView({base,view:data.view,win:data.manifest.window,scene,camera,renderer});
-  const m = data.manifest;
   const controls = document.querySelector("#room-reset");
   const hint = document.querySelector("#gesture-full");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const lampColor = new THREE.Color("#849d92").multiplyScalar(.65);
   let lampOn = true;
-  function light() { room.update({room:.90,lamp:lampOn ? 1 : .04,tv:lampColor}); }
+  function light() { room.update({room:.82,lamp:lampOn ? .94 : .04,tv:lampColor}); props.setLamp(lampOn); }
   light();
-  const screen = vector(...m.screens.pc.pos);
+  const screen = props.screen.getWorldPosition(vector(0,0,0));
+  const paper = props.paper.position.clone().add(vector(0,.006,0));
   const targets = {
-    drawing:{at:props.paperMesh.position.clone(),size:[.34,.26],dir:vector(-.08,.81,.58), marker:props.paperMesh.position.clone()},
-    sources:{at:screen,size:[.47,.36],dir:vector(-.07,.12,.99),marker:screen.clone()},
-    board:{at:props.board.position.clone().add(vector(0,.01,0)),size:[.20,.14],dir:vector(-.13,.80,.58),marker:props.board.position.clone().add(vector(0,.016,0))}
+    drawing:{at:paper,size:[.34,.25],dir:vector(-.16,.82,.55),marker:paper.clone()},
+    sources:{at:screen,size:[.51,.39],dir:vector(-.25,.15,.96),marker:screen.clone()},
+    board:{at:props.board.position.clone().add(vector(0,.018,0)),size:[.205,.145],dir:vector(-.32,.74,.60),marker:props.board.position.clone().add(vector(0,.016,0))}
   };
-  const baseYaw = -.075, basePitch = -.13;
+  const baseYaw = -.24, basePitch = -.165;
   let yaw=baseYaw, pitch=basePitch, radius=2.18;
   let width=1,height=1,visible=true,frame=0,lastDraw=0,lost=false;
   let focus="", fly=null, drag=null, hover="", dragging=false;
   let lastPointer=null;
   const point = vector(0,0,0), ndc = new THREE.Vector2(), ray = new THREE.Raycaster();
   const aim=vector(0,0,0);
-  const sceneHits=[room.root,props.pcMesh,props.tvMesh,props.paperMesh,props.board];
+  const sceneHits=[room.root,...props.pickables];
   const narrow=()=>width<850;
   const activeMarker = id=>markers.get(id);
 
   function poseFor(id) {
     const aspect=width/height;
     if(!targets[id]) {
-      const at=vector(.055 + .24*Math.sin(yaw),1.18,-1.52);
+      const at=vector(.055 + .24*Math.sin(yaw),aspect<.95?1.09:1.14,-1.52);
       const dir=vector(Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
-      const fov=clamp(THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(rad(38)/2)*1.53/aspect)),36,82);
+      const halfWidth=THREE.MathUtils.lerp(.345,.526,THREE.MathUtils.smoothstep(aspect,.67,1.48));
+      const fov=clamp(THREE.MathUtils.radToDeg(2*Math.atan(halfWidth/aspect)),36,84);
       return {at,pos:at.clone().addScaledVector(dir,radius),fov};
     }
     const target=targets[id], dir=target.dir.clone().normalize();
@@ -152,9 +154,7 @@ export async function enterRoom({stage, config, markers, openProject, onLost}) {
     const hit=ray.intersectObjects(sceneHits,true).find(h=>h.object.visible);
     if(!hit)return "";
     const mesh=hit.object;
-    if(mesh===props.pcMesh)return "sources";
-    if(mesh===props.paperMesh)return "drawing";
-    for(let p=mesh;p;p=p.parent)if(p===props.board)return "board";
+    for(let p=mesh;p;p=p.parent)if(p.userData.projectId)return p.userData.projectId;
     const mat=mesh.material.name||"";
     if(/^pc[._]|^kb_/.test(mat))return "sources";
     if(/^paper_/.test(mat))return "drawing";

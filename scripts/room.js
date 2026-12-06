@@ -34,9 +34,9 @@ window.createWorkshopRoom = function createWorkshopRoom(config, openProject) {
     if(live || !picture.naturalWidth)return;
     const w=stage.clientWidth,h=stage.clientHeight,iw=picture.naturalWidth,ih=picture.naturalHeight;
     const zoom=Math.max(w/iw,h/ih),dw=iw*zoom,dh=ih*zoom;
-    const narrow=iw<ih;
+    const narrow=iw/ih<1.1,phone=iw/ih<.55;
     for(const project of config.projects){
-      const anchor=narrow?project.portraitPoint:project.deskPoint;
+      const anchor=phone?(project.phonePoint||project.portraitPoint):narrow?project.portraitPoint:project.deskPoint;
       if(!anchor){markers.get(project.id).hidden=true;continue;}
       const px=(w-dw)/2+anchor[0]*dw,py=(h-dh)/2+anchor[1]*dh;
       const marker=markers.get(project.id);

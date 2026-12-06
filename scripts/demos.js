@@ -36,7 +36,7 @@ window.WorkshopDemos = (() => {
     const rim = new T.DirectionalLight(0x91ccc7, 1.7);
     rim.position.set(-3, 3, -4); scene.add(rim);
     const ray = new T.Raycaster();
-    let assembly = new T.Group(), yaw = .73, pitch = .32, distance = 6.7, pointer = null, selected = -1;
+    let assembly = new T.Group(), yaw = .73, pitch = .32, distance = 4.95, pointer = null, selected = -1;
     scene.add(assembly);
 
     function render() {
@@ -53,7 +53,8 @@ window.WorkshopDemos = (() => {
     observer.observe(container);
 
     function piece(geometry, color, part, x, y, z, sideways) {
-      const mesh = new T.Mesh(geometry, new T.MeshStandardMaterial({color, metalness: .24, roughness: .46}));
+      const polished=color===metal || color===brass;
+      const mesh = new T.Mesh(geometry, new T.MeshStandardMaterial({color, metalness:polished?.43:.17, roughness:polished?.32:.54}));
       mesh.position.set(x,y,z);
       if (sideways) mesh.rotation.z = Math.PI / 2;
       mesh.userData = {part, color}; assembly.add(mesh);
@@ -63,25 +64,54 @@ window.WorkshopDemos = (() => {
       piece(new T.CylinderGeometry(r, r, length, 40), color, part, x, y, z, sideways);
     const box = (xSize, ySize, zSize, color, part, x, y, z) =>
       piece(new T.BoxGeometry(xSize, ySize, zSize), color, part, x, y, z);
-    const teal = 0x669d8f, metal = 0xafbfb3, dark = 0x476660, motor = 0x6b8580;
+    const teal=0x4c897d,metal=0xb3beb6,dark=0x354c4b,motor=0x657e76,brass=0xc3a06b;
+    function hex(part,x,y,z,r,sideways=false) {
+      return piece(new T.CylinderGeometry(r,r,.034,6),metal,part,x,y,z,sideways);
+    }
+    function ring(r,t,color,part,x,y,z,face="side") {
+      const mesh=piece(new T.TorusGeometry(r,t,8,40),color,part,x,y,z);
+      if(face==="side")mesh.rotation.y=Math.PI/2;
+      if(face==="top")mesh.rotation.x=Math.PI/2;
+      return mesh;
+    }
     function base(length) {
-      box(length,.16,1.12,dark,2,0,.19,0);
-      for (const x of [-length*.38,length*.38]) {
-        for (const z of [-.4,.4]) box(.30,.14,.24,metal,2,x,.07,z);
+      for(const z of [-.42,.42]){
+        box(length,.17,.19,dark,2,0,.18,z);
+        box(length,.034,.25,motor,2,0,.282,z);
+      }
+      for(const x of [-length*.40,0,length*.40])box(.17,.13,.85,dark,2,x,.16,0);
+      for(const x of [-length*.40,length*.40])for(const z of [-.42,.42]){
+        box(.29,.063,.27,metal,2,x,.052,z);hex(2,x,.102,z,.065);
       }
     }
     function motorAt(x, y, length, radius) {
       cylinder(radius,length,motor,1,x,y,0);
-      for(let i=0;i<8;i++) cylinder(radius*1.11,.045,dark,1,x-length*.42+i*length*.12,y,0);
-      cylinder(radius*.86,.12,metal,1,x+length*.52,y,0);
-      box(.32,.16,.30,dark,1,x,y+radius+.04,0);
-      box(length*.7,.18,radius*1.38,motor,1,x,.37,0);
-    }
-    function boltRing(x, y, radius) {
-      for(let i=0;i<8;i++) {
-        const a=i*Math.PI/4;
-        cylinder(.035,.06,0xd2d8b8,0,x,y+Math.cos(a)*radius,Math.sin(a)*radius);
+      for(let i=0;i<18;i++){
+        const a=i*Math.PI/9,fin=box(length*.75,.095,.024,dark,1,x,y+Math.cos(a)*radius,Math.sin(a)*radius);
+        fin.rotation.x=a;
       }
+      for(const end of [-1,1])cylinder(radius*1.08,.072,metal,1,x+end*length*.44,y,0);
+      cylinder(radius*.88,.12,motor,1,x+length*.55,y,0);
+      for(const q of [.30,.58,.80])ring(radius*q,.012,dark,1,x+length*.55+.066,y,0);
+      box(.34,.17,.32,dark,1,x,y+radius+.07,0);
+      box(.36,.028,.34,metal,1,x,y+radius+.167,0);
+      for(const z of [-.13,.13])hex(1,x+.12,y+radius+.19,z,.025);
+      box(length*.69,.16,radius*1.5,motor,1,x,.34,0);
+    }
+    function boltRing(x,y,radius,part=0) {
+      for(let i=0;i<10;i++){
+        const a=i*Math.PI/5;hex(part,x,y+Math.cos(a)*radius,Math.sin(a)*radius,.042,true);
+      }
+    }
+    function gauge(part,x,y,z) {
+      cylinder(.037,.14,brass,part,x,y-.18,z,false);
+      const shell=piece(new T.CylinderGeometry(.138,.138,.067,32),brass,part,x,y,z);shell.rotation.x=Math.PI/2;
+      piece(new T.CircleGeometry(.118,32),0xe2ddc3,part,x,y,z+.035);
+      for(let i=0;i<9;i++){
+        const a=(i-4)*.46;const mark=box(.006,.023,.007,dark,part,x+Math.sin(a)*.091,y+Math.cos(a)*.091,z+.041);
+        mark.rotation.z=-a;
+      }
+      const needle=box(.012,.104,.009,0xa15237,part,x+.022,y+.042,z+.047);needle.rotation.z=-.46;
     }
     function clearAssembly() {
       for(const m of assembly.children) { m.geometry.dispose(); m.material.dispose(); }
@@ -92,24 +122,33 @@ window.WorkshopDemos = (() => {
       if(id === "SM-101") {
         base(3.35);
         cylinder(.51,1.56,teal,0,-.54,.96,0);
-        for(const x of [-1.33,.25]) { cylinder(.58,.105,metal,0,x,.96,0); boltRing(x-.045,.96,.49); }
+        for(const [x,sign] of [[-1.33,-1],[.25,1]]) {cylinder(.58,.105,metal,0,x,.96,0);boltRing(x+sign*.062,.96,.50);}
+        for(const x of [-1.07,-.88,-.23])ring(.512,.015,metal,0,x,.96,0);
+        for(const z of [-.32,.32]){box(1.35,.038,.038,brass,0,-.55,1.37,z);}
         for(const x of [-.99,-.08]) box(.17,.38,.68,dark,0,x,.47,0);
         cylinder(.16,.26,metal,0,-.95,1.54,0,false);
         cylinder(.21,.07,dark,0,-.95,1.68,0,false);
-        cylinder(.16,.41,metal,1,.50,.96,0);
+        gauge(0,-.89,1.71,.16);
+        cylinder(.16,.41,metal,1,.50,.96,0);ring(.18,.027,brass,1,.45,.96,0);
         motorAt(1.06,.82,.83,.32);
       } else if(id === "TK-01") {
         cylinder(.62,1.36,teal,0,0,1.12,0,false);
-        cylinder(.67,.13,metal,1,0,1.85,0,false);
+        piece(new T.LatheGeometry([[0,.15],[.25,.14],[.43,.115],[.57,.075],[.63,.028],[.64,0]].reverse().map(q=>new T.Vector2(...q)),48),metal,1,0,1.82,0);
+        cylinder(.67,.074,metal,1,0,1.81,0,false);
+        for(const yy of [.64,1.65,1.80])ring(.628,.016,metal,0,0,yy,0,"top");
+        for(let i=0;i<12;i++){const a=i*Math.PI/6;hex(1,.625*Math.cos(a),1.867,.625*Math.sin(a),.038);}
+        gauge(0,.25,1.51,.54);
         cylinder(.12,.18,dark,1,.12,1.98,0,false);
         for(const x of [-.40,.40]) for(const z of [-.32,.32]) box(.13,.47,.13,dark,2,x,.23,z);
         cylinder(.13,.45,metal,0,.66,.85,0);
       } else {
         base(2.55);
         cylinder(.50,.56,teal,0,-.67,.80,0);
-        cylinder(.53,.09,metal,0,-.99,.80,0); boltRing(-1.05,.80,.43);
+        cylinder(.53,.09,metal,0,-.99,.80,0);boltRing(-1.05,.80,.43);
+        for(const x of [-.91,-.63,-.42])ring(.494,.021,metal,0,x,.8,0);
         cylinder(.13,.47,teal,0,-.68,1.27,0,false);
         cylinder(.19,.07,metal,0,-.68,1.52,0,false);
+        for(let i=0;i<6;i++){const a=i*Math.PI/3;hex(0,-.68+.147*Math.cos(a),1.569,.147*Math.sin(a),.029);}
         cylinder(.16,.32,metal,0,-1.17,.80,0);
         cylinder(.15,.40,metal,1,-.06,.80,0);
         motorAt(.60,.75,.81,.34);
@@ -121,7 +160,7 @@ window.WorkshopDemos = (() => {
       for (const m of assembly.children) m.material.color.setHex(m.userData.part === selected ? 0xe79859 : m.userData.color);
       render();
     }
-    function reset() { yaw = .64; pitch = .34; distance = 6.7; render(); }
+    function reset() { yaw = .64; pitch = .34; distance = 4.95; render(); }
     function zoom(factor) { distance = Math.max(3.7, Math.min(11, distance * factor)); render(); }
     function move(dx,dy) { yaw -= dx*.011; pitch = Math.max(.04, Math.min(1.24, pitch+dy*.009)); render(); }
     container.addEventListener("pointerdown", e => {
@@ -234,17 +273,10 @@ window.WorkshopDemos = (() => {
   }
 
   function boardGraphic() {
-    let pins="";
-    for(let i=0;i<12;i++) for(const y of [40,139]) pins+='<rect x="'+(65+i*15)+'" y="'+y+'" width="6" height="14" rx="1.8" fill="#d4b773"/><circle cx="'+(68+i*15)+'" cy="'+(y+7)+'" r="1.7" fill="#31453d"/>';
-    return '<svg viewBox="0 0 310 185" role="img" aria-label="模拟开发板和指示灯"><defs><filter id="lamp-glow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="6"/></filter><pattern id="chip-hatch" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5l5-5" stroke="#b7bbab" stroke-width=".7"/></pattern></defs>'+
-      '<rect x="43" y="34" width="221" height="125" rx="10" fill="#102825" opacity=".7" transform="translate(3 5)"/><rect x="42" y="32" width="220" height="124" rx="9" fill="#386e57" stroke="#91b59a" stroke-width="2"/>'+pins+
-      '<g fill="none" stroke="#78a383" stroke-width="1.6"><path d="M77 72h33l18 15h23m-67 28h23l19-18h34m-65 25h29l17-14h28m23-30h20l11-10h14m-46 41h18l16 14h13m-42-50v-15m12 17v-16"/></g>'+
-      '<rect x="32" y="74" width="37" height="34" rx="3" fill="#a7b7ac" stroke="#d8decf"/><rect x="35" y="79" width="8" height="25" fill="#223a38"/><rect x="109" y="64" width="63" height="57" rx="4" fill="#bcc6b9" stroke="#e0e2c9"/><rect x="114" y="69" width="53" height="46" fill="url(#chip-hatch)"/><text x="140" y="96" fill="#2b4038" font-family="monospace" font-weight="bold" font-size="10" text-anchor="middle">ESP32</text>'+
-      '<g fill="#203e35" stroke="#86a58c"><rect x="81" y="65" width="11" height="12"/><rect x="80" y="110" width="14" height="10"/><rect x="180" y="66" width="12" height="23"/><rect x="176" y="105" width="19" height="10"/></g>'+
-      '<g stroke="#d1c492" stroke-width="2" fill="none"><path d="M227 58v17h6V58h6v17h6V58h6v17"/></g><circle id="glow" cx="218" cy="96" r="12" fill="#ffaf50" filter="url(#lamp-glow)" opacity="0"/><circle id="board-led" cx="218" cy="96" r="6" fill="#596b57" stroke="#ddc591"/><text x="217" y="116" text-anchor="middle" fill="#d6e5c8" font-family="monospace" font-size="8">LED</text></svg>';
+    return '<div class="board-detail" role="img" aria-label="板载指示灯和相邻元件的放大图"><img src="assets/scene/led-inspect-off.webp" alt=""><img class="lit-detail" src="assets/scene/led-inspect-on.webp" alt=""></div>';
   }
   function board(host) {
-    host.innerHTML='<div class="demo-grid"><div class="demo-pane"><h3>板载灯控制</h3><button class="power-btn" type="button" aria-pressed="false">'+icon("power")+'<span>接通电源</span></button><label class="slider-label" for="brightness">目标亮度 <output for="brightness" id="light-level">70%</output></label><input type="range" id="brightness" min="0" max="100" step="5" value="70"><p class="board-status" aria-live="polite"></p></div><div class="board-panel"><span class="sim-note">浏览器模拟</span>'+boardGraphic()+'</div></div>';
+    host.innerHTML='<div class="demo-grid"><div class="demo-pane"><h3>板载灯控制</h3><button class="power-btn" type="button" aria-pressed="false">'+icon("power")+'<span>接通电源</span></button><label class="slider-label" for="brightness">目标亮度 <output for="brightness" id="light-level">70%</output></label><input type="range" id="brightness" min="0" max="100" step="5" value="70"><p class="board-status" aria-live="polite"></p></div><div class="board-panel"><span class="sim-note">板载灯特写 · 浏览器模拟</span>'+boardGraphic()+'</div></div>';
     const power=host.querySelector(".power-btn"),slider=host.querySelector("#brightness");
     let powered=false;
     function sync() {
@@ -252,9 +284,7 @@ window.WorkshopDemos = (() => {
       document.dispatchEvent(new CustomEvent("workshop-demo",{detail:{id:"board",level:light}}));
       power.setAttribute("aria-pressed",String(powered));power.querySelector("span").textContent=powered?"断开电源":"接通电源";
       host.querySelector("#light-level").value=v+"%";
-      host.querySelector("#glow").setAttribute("opacity",light.toFixed(2));
-      const color=[87+161*light,103+88*light,83+13*light].map(Math.round);
-      host.querySelector("#board-led").setAttribute("fill","rgb("+color.join(",")+")");
+      host.querySelector(".lit-detail").style.opacity=light;
       host.querySelector(".board-status").textContent=powered?"电源已接通，当前输出 "+v+"%。":"电源已断开，指示灯熄灭。";
     }
     power.addEventListener("click",()=>{powered=!powered;sync();});
