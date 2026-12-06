@@ -196,13 +196,13 @@ window.WorkshopDemos = (() => {
     }};
   }
 
-  function drawing(host) {
+  function drawing(host,initialUnit) {
     host.innerHTML = '<div class="demo-grid"><div class="demo-pane"><div class="stage-heading"><span>简化流程图</span><span class="micro muted">P&amp;ID</span></div>' + flowGraphic() +
       '<div class="segment" aria-label="模型部件"></div><p class="item-note" aria-live="polite"></p></div>' +
       '<div class="model-panel"><div class="model-top"><strong class="stage-heading model-name"></strong><span class="micro">自绘示意</span></div><div class="model-viewport" tabindex="0" role="group" aria-label="三维设备模型。拖动或使用方向键旋转"></div>' +
       '<div class="model-bottom"><span class="model-hint">拖动旋转 · 点选部件</span><div class="model-controls"><button type="button" aria-label="放大模型">' +icon("plus")+'</button><button type="button" aria-label="缩小模型">'+icon("minus")+'</button><button type="button" aria-label="重置模型视角">'+icon("reset")+'</button></div></div></div></div>';
     const viewport=host.querySelector(".model-viewport"), segment=host.querySelector(".segment"), note=host.querySelector(".item-note");
-    let unit="SM-101", part=-1;
+    let unit=Object.hasOwn(machines,initialUnit)?initialUnit:"SM-101", part=-1;
     const model=modelViewer(viewport,choosePart);
     function flat() {
       const colors=[0,1,2].map(i=>i===part?"#f3a66c":"#a9cfbc");
@@ -221,7 +221,7 @@ window.WorkshopDemos = (() => {
     }
     function chooseUnit(id) {
       unit=id; const device=machines[id];
-      document.dispatchEvent(new CustomEvent("workshop-demo",{detail:{id:"drawing",unit:id}}));
+
       host.querySelector(".model-name").textContent=id+" · "+device.name;
       host.querySelectorAll(".unit").forEach(g=>{const on=g.dataset.unit===id;g.classList.toggle("chosen",on);g.setAttribute("aria-pressed",String(on));});
       segment.replaceChildren(...device.parts.map((name,i)=>{const b=document.createElement("button");b.type="button";b.textContent=name;b.addEventListener("click",()=>choosePart(i));return b;}));
@@ -257,7 +257,7 @@ window.WorkshopDemos = (() => {
     }
     function show(index) {
       selected=index;
-      document.dispatchEvent(new CustomEvent("workshop-demo",{detail:{id:"sources",entry:index}}));
+
       questions.querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",String(i===index)));
       for(const q of excerpts.children){q.classList.remove("active");q.removeAttribute("aria-current");}
       host.querySelector(".answer-text").textContent=ref.entries[index].answer;
@@ -272,23 +272,5 @@ window.WorkshopDemos = (() => {
     show(0);
   }
 
-  function boardGraphic() {
-    return '<div class="board-detail" role="img" aria-label="板载指示灯和相邻元件的放大图"><img src="assets/scene/led-inspect-off.webp" alt=""><img class="lit-detail" src="assets/scene/led-inspect-on.webp" alt=""></div>';
-  }
-  function board(host) {
-    host.innerHTML='<div class="demo-grid"><div class="demo-pane"><h3>板载灯控制</h3><button class="power-btn" type="button" aria-pressed="false">'+icon("power")+'<span>接通电源</span></button><label class="slider-label" for="brightness">目标亮度 <output for="brightness" id="light-level">70%</output></label><input type="range" id="brightness" min="0" max="100" step="5" value="70"><p class="board-status" aria-live="polite"></p></div><div class="board-panel"><span class="sim-note">板载灯特写 · 浏览器模拟</span>'+boardGraphic()+'</div></div>';
-    const power=host.querySelector(".power-btn"),slider=host.querySelector("#brightness");
-    let powered=false;
-    function sync() {
-      const v=Number(slider.value), light=powered?v/100:0;
-      document.dispatchEvent(new CustomEvent("workshop-demo",{detail:{id:"board",level:light}}));
-      power.setAttribute("aria-pressed",String(powered));power.querySelector("span").textContent=powered?"断开电源":"接通电源";
-      host.querySelector("#light-level").value=v+"%";
-      host.querySelector(".lit-detail").style.opacity=light;
-      host.querySelector(".board-status").textContent=powered?"电源已接通，当前输出 "+v+"%。":"电源已断开，指示灯熄灭。";
-    }
-    power.addEventListener("click",()=>{powered=!powered;sync();});
-    slider.addEventListener("input",sync);sync();
-  }
-  return {drawing,sources,board};
+  return {drawing,sources};
 })();

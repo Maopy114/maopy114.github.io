@@ -10,7 +10,7 @@ const vector = (x,y,z) => new THREE.Vector3(x,y,z);
 const worldUp = vector(0,1,0);
 const base = new URL("../assets/scene/", import.meta.url).href;
 
-export async function enterRoom({stage, config, markers, openProject, onLost}) {
+export async function enterRoom({stage, config, markers, openProject, onLost, onLayout}) {
   window.THREE = THREE;
   const canvas = document.createElement("canvas");
   canvas.className = "live-room";
@@ -37,9 +37,9 @@ export async function enterRoom({stage, config, markers, openProject, onLost}) {
   const screen = props.screen.getWorldPosition(vector(0,0,0));
   const paper = props.paper.position.clone().add(vector(0,.006,0));
   const targets = {
-    drawing:{at:paper,size:[.34,.25],dir:vector(-.16,.82,.55),marker:paper.clone()},
-    sources:{at:screen,size:[.51,.39],dir:vector(-.25,.15,.96),marker:screen.clone()},
-    board:{at:props.board.position.clone().add(vector(0,.018,0)),size:[.205,.145],dir:vector(-.32,.74,.60),marker:props.board.position.clone().add(vector(0,.016,0))}
+    drawing:{at:paper,dir:vector(-.16,.82,.55),marker:paper.clone()},
+    sources:{at:screen,marker:screen.clone()},
+    board:{at:props.board.position.clone().add(vector(0,.018,0)),dir:vector(-.32,.74,.60),marker:props.board.position.clone().add(vector(0,.016,0))}
   };
   const baseYaw = -.24, basePitch = -.165;
   let yaw=baseYaw, pitch=basePitch, radius=2.18;
@@ -49,7 +49,6 @@ export async function enterRoom({stage, config, markers, openProject, onLost}) {
   const point = vector(0,0,0), ndc = new THREE.Vector2(), ray = new THREE.Raycaster();
   const aim=vector(0,0,0);
   const sceneHits=[room.root,...props.pickables];
-  const narrow=()=>width<850;
   const activeMarker = id=>markers.get(id);
 
   function poseFor(id) {
@@ -61,13 +60,16 @@ export async function enterRoom({stage, config, markers, openProject, onLost}) {
       const fov=clamp(THREE.MathUtils.radToDeg(2*Math.atan(halfWidth/aspect)),36,84);
       return {at,pos:at.clone().addScaledVector(dir,radius),fov};
     }
-    const target=targets[id], dir=target.dir.clone().normalize();
-    const fov=narrow()?45:38, half=Math.tan(rad(fov/2));
-    const distance=Math.max(target.size[0]/(2*half*aspect*(narrow()?.74:.42)),target.size[1]/(2*half*(narrow()?.34:.61)));
-    const right=worldUp.clone().cross(dir).normalize(), up=dir.clone().cross(right).normalize();
-    const at=target.at.clone();
-    if(narrow()) at.addScaledVector(up,-.47*half*distance);
-    else at.addScaledVector(right,.36*aspect*half*distance);
+    const target=targets[id],at=target.at.clone(),fov=37,half=Math.tan(rad(fov/2));
+    if(id==="sources"){
+      const dir=props.screen.getWorldDirection(vector(0,0,0));
+      const heightShare=height<480?.72:.80;
+      const distance=.255/(2*half*heightShare);
+      return {at,pos:at.clone().addScaledVector(dir,distance),fov};
+    }
+    const dir=target.dir.clone().normalize();
+    const size=id==="board"?[.216,.170]:[.345,.24];
+    const distance=Math.max(size[0]/(2*half*aspect*.91),size[1]/(2*half*.76));
     return {at,pos:at.clone().addScaledVector(dir,distance),fov};
   }
   function poseCamera(pose) {
@@ -84,9 +86,27 @@ export async function enterRoom({stage, config, markers, openProject, onLost}) {
       node.hidden=point.z>1 || point.z<-.99 || x<.045 || x>.955 || y<.1 || y>.91;
     }
   }
+  let layoutDirty=true;
+  function projectLocal(group,local){
+    const v=group.localToWorld(local.clone()).project(camera);
+    return [(v.x+1)/2,(1-v.y)/2];
+  }
+  function inspectionLayout(){
+    if(focus==="sources"){
+      const a=projectLocal(props.screen,vector(-170,124,3)),b=projectLocal(props.screen,vector(170,-124,3));
+      onLayout({screen:[a,b]});
+    }else if(focus==="board"){
+      onLayout(Object.fromEntries(Object.entries(props.boardControls).map(([key,p])=>[key,projectLocal(props.board,p)])));
+    }else if(focus==="drawing"){
+      onLayout(Object.fromEntries(Object.entries(props.paperTargets).map(([key,p])=>[key,projectLocal(props.paper,p)])));
+    }
+  }
   function paint() {
     renderer.render(scene,camera);
     positionLabels();
+    if(layoutDirty&&!fly){
+      inspectionLayout();layoutDirty=false;
+    }
   }
   function tick(now) {
     frame=0;
@@ -111,6 +131,7 @@ export async function enterRoom({stage, config, markers, openProject, onLost}) {
     if(!frame && !document.hidden && visible && !lost) frame=requestAnimationFrame(tick);
   }
   function resize() {
+    layoutDirty=true;
     width=Math.max(1,stage.clientWidth);height=Math.max(1,stage.clientHeight);
     const ratio=Math.min(window.devicePixelRatio || 1,1.4,1450/width,1400/height);
     renderer.setPixelRatio(ratio);
@@ -122,10 +143,11 @@ export async function enterRoom({stage, config, markers, openProject, onLost}) {
   function go(id, instant=false) {
     if(fly){fly.done(false);fly=null;}
     focus=targets[id]?id:"";
+    layoutDirty=true;
     stage.dataset.focus=focus;
     for(const [,node] of markers)node.hidden=Boolean(focus);
     displayHover("");
-    props.writeScreen(focus==="sources");
+    props.writeScreen(false);
     const to=poseFor(focus);
     if(instant||reduced.matches||document.hidden||!visible){
       poseCamera(to);paint();return Promise.resolve(true);
@@ -143,9 +165,9 @@ export async function enterRoom({stage, config, markers, openProject, onLost}) {
     stage.dataset.hover=name;
     room.highlight(({sources:"about",drawing:"papers",lamp:"lamp"})[name]||null);
     room.U.hiK.value=name?.length ? .66 : 0;
-    for(const [id,node] of markers)node.classList.toggle("object-hover",id===name);
     wake();
-    hint.textContent=name==="lamp" ? (lampOn?"点击关掉台灯":"点击打开台灯") : "拖动环顾 · 点桌上的物件看项目";
+    const hints={sources:"打开电脑里的个人简历",board:"查看开发板",drawing:"查看工程图纸",lamp:lampOn?"点击关掉台灯":"点击打开台灯"};
+    hint.textContent=hints[name] || "拖动环顾 · 点桌上的物件";
   }
   function pick(clientX,clientY) {
     const bounds=stage.getBoundingClientRect();
@@ -212,14 +234,14 @@ export async function enterRoom({stage, config, markers, openProject, onLost}) {
   }
   controls.hidden=false;controls.addEventListener("click",homeView,{signal});
   for(const [id,node] of markers){
-    node.addEventListener("pointerenter",()=>{if(!focus)displayHover(id);},{signal});
-    node.addEventListener("pointerleave",()=>{if(!focus)displayHover("");},{signal});
+    node.addEventListener("focus",()=>{if(!focus)displayHover(id);},{signal});
+    node.addEventListener("blur",()=>{if(!focus)displayHover("");},{signal});
   }
   function applyDemo(detail) {
     if(detail.id!==focus)return;
-    if(focus==="board")props.setLight(detail.level);
+    if(focus==="board")props.setBoard(detail.powered,detail.brightness);
     if(focus==="drawing")props.markUnit(detail.unit);
-    if(focus==="sources")props.writeScreen(true,detail.entry);
+    if(focus==="sources")props.writeScreen(true);
     wake();
   }
   reduced.addEventListener("change",wake,{signal});
@@ -246,6 +268,6 @@ export async function enterRoom({stage, config, markers, openProject, onLost}) {
   }
   paint();wake();
   stage.dataset.mode="scene";
-  hint.textContent="拖动环顾 · 点桌上的物件看项目";
+  hint.textContent="拖动环顾 · 点桌上的物件";
   return {go,applyDemo};
 }

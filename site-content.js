@@ -1,10 +1,21 @@
-// 修改这里即可更新首页介绍、项目名称、工作台热点和资料示例。
+// 修改这里即可更新首页介绍、项目名称、工作台上的物件、个人简历和资料示例。
 window.WORKSHOP = {
   name: "Mao Pengyun",
   monogram: "mp",
   github: "https://github.com/Maopy114",
   intro: "我做工程可视化、资料检索，也玩一点硬件。",
   about: "我喜欢把抽象的东西做成能动手试的小工具。一张图纸、资料里的一句话、板子上的一盏灯，都可以是一个项目的起点。",
+  resume: {
+    works: [
+      {name:"从 RNN 到 Transformer", slug:"NJU-nlp", description:"把循环神经网络、注意力与 Transformer 放进一张可交互的学习页。", url:"https://maopy114.github.io/NJU-nlp/", repository:"https://github.com/Maopy114/NJU-nlp"},
+      {name:"机器人位姿与坐标变换", slug:"my-robotics-dashboard", description:"用交互图形查看机器人位姿、坐标映射和旋转矩阵。", url:"https://maopy114.github.io/my-robotics-dashboard/", repository:"https://github.com/Maopy114/my-robotics-dashboard"}
+    ],
+    projects: [
+      {name:"从图纸找到设备", type:"工程可视化", href:"#project/drawing"},
+      {name:"从回答找到原文", type:"资料检索", href:"#resume/archive"},
+      {name:"点亮工作台上的灯", type:"硬件实验", href:"#project/board"}
+    ]
+  },
   projects: [
     {
       thumbnail: "assets/scene/thumb-drawing.webp",
@@ -16,17 +27,17 @@ window.WORKSHOP = {
     },
     {
       thumbnail: "assets/scene/thumb-sources.webp",
-      id: "sources", object: "资料终端", name: "从回答找到原文",
-      category: "资料检索", english: "REFERENCE TERMINAL",
-      summary: "沿着一个问题，回到公开文档中支持答案的那一行。",
-      detail: "挑一个关于 GitHub Pages 的问题，再沿着答案查回官方文档。",
+      id: "sources", object: "个人电脑", name: "个人简历",
+      category: "关于我", english: "PERSONAL WEBSITE",
+      summary: "打开电脑里的个人网站，看看我做过的作品。",
+      detail: "在电脑里浏览个人简历、作品和公开主页。",
       deskPoint: [.5370,.4858], portraitPoint: [.5566,.4679], phonePoint: [.5566,.4790]
     },
     {
       thumbnail: "assets/scene/thumb-board.webp",
       id: "board", object: "开发板", name: "点亮工作台上的灯",
       category: "硬件实验", english: "ELECTRONICS BENCH",
-      summary: "在浏览器里切换开关、调整亮度，观察模拟板载灯的变化。",
+      summary: "拨动电源、推拉调光器，看桌上的 LED 怎样响应。",
       detail: "给模拟开发板送电，调一调亮度，看看板载灯怎样响应。",
       deskPoint: [.7355,.7624], portraitPoint: [.8603,.6498], phonePoint: [.8604,.5978]
     }

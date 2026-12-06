@@ -28,35 +28,26 @@ function phosphor(c,w,h){
   c.fillStyle="rgba(4,17,18,.16)";for(let y=1;y<h;y+=4)c.fillRect(0,y,w,1);
 }
 
-export function archiveDisplay(config) {
+export function personalDisplay(config) {
   const map=canvasMap(960,720),c=map.image.getContext("2d");
-  function draw(focused=false,entry=0){
-    const bg=c.createLinearGradient(0,0,800,720);bg.addColorStop(0,"#163c3b");bg.addColorStop(.65,"#0b292a");bg.addColorStop(1,"#092021");
-    c.fillStyle=bg;c.fillRect(0,0,960,720);
-    const mint="#b6e3c3",amber="#ffda93",dim="#77ad99",edge="#477867";
-    c.lineWidth=2;c.strokeStyle=edge;c.strokeRect(30,34,900,650);c.fillStyle="#255249";c.fillRect(32,35,896,53);
-    lettering(c,"MP / ARCHIVE",56,72,32,"#e1e9c6",true);lettering(c,focused?"READ":"ONLINE",902,70,25,amber,true,"right");
-    lettering(c,config.name.toUpperCase(),57,185,62,"#f5ddb0",true);
-    lettering(c,focused?"REFERENCE TERMINAL":"PERSONAL WORKSTATION",60,233,28,mint,true);
-    stroke(c,[[58,260],[900,260]],edge,2);
-    if(focused) {
-      const ref=config.reference.entries[entry];if(!ref)return;
-      lettering(c,"GITHUB PAGES     /     "+String(entry+1).padStart(2,"0"),60,332,34,amber,true);
-      const words=ref.excerpt.split(" ");let row="",y=403;
-      for(const word of words){if((row+" "+word).length>35){lettering(c,row,60,y,32,mint);row=word;y+=47;}else row+=(row?" ":"")+word;}
-      if(row)lettering(c,row,60,y,32,mint);
-      lettering(c,"SOURCE  /  GITHUB DOCS",60,570,23,dim);
-    }else{
-      ["PROCESS DRAWINGS","DOCUMENT ARCHIVE","ELECTRONICS LAB"].forEach((s,i)=>{
-        lettering(c,"0"+(i+1),62,350+i*80,26,amber,true);
-        lettering(c,s,135,350+i*80,34,mint,i===1);
-        stroke(c,[[62,371+i*80],[678,371+i*80]],edge,1);
-      });
-      for(let j=0;j<8;j++){const px=748+j*15;stroke(c,[[px,331+j*3],[px+47,303+j*3],[px+47,463+j*3],[px,491+j*3],[px,331+j*3]],j%2?dim:edge,1.7);}
+  function draw(inside=false) {
+    c.fillStyle="#102e32";c.fillRect(0,0,960,720);
+    if(!inside){
+      const pale="#eff1cd",mint="#a7d8ba",amber="#f7bf79";
+      c.fillStyle="#a4b7a5";c.fillRect(26,29,908,655);
+      c.fillStyle="#204e52";c.fillRect(32,35,896,55);lettering(c,config.monogram.toUpperCase()+"  /  NAVIGATOR",58,73,30,pale,true);
+      c.fillStyle="#dce2ca";c.fillRect(43,100,874,46);lettering(c,new URL(config.github).pathname.slice(1).toLowerCase()+".github.io",63,134,25,"#29474a",true);
+      c.fillStyle="#15373b";c.fillRect(34,157,892,517);
+      lettering(c,"PERSONAL HOMEPAGE",68,236,29,mint,true);
+      const words=config.name.split(/\s+/);
+      lettering(c,words[0],62,words.length>1?367:422,107,pale,true);
+      if(words.length>1)lettering(c,words.slice(1).join(" "),62,465,107,pale,true);
+      stroke(c,[[69,507],[875,507]],"#48706b",3);
+      lettering(c,"个人简历",70,591,51,amber,true);
+      lettering(c,"OPEN  ↗",874,592,37,mint,true,"right");
+      phosphor(c,960,720);
     }
-    stroke(c,[[58,609],[900,609]],edge,2);
-    lettering(c,"> _",61,657,30,amber,true);lettering(c,"A: / WORKSHOP",896,653,22,dim,false,"right");
-    phosphor(c,960,720);map.needsUpdate=true;
+    map.needsUpdate=true;
   }
   draw();return {map,draw};
 }

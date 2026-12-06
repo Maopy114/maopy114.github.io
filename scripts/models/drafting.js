@@ -4,6 +4,8 @@ import {Parts,UP,canvasMap,finish,groupAt,hideMaterials,lettering,plane,random,s
 const INK="#d0e2d8",FINE="#98bab2",ACCENT="#ffbd76";
 const line=(c,p,col=INK,w=1.6)=>stroke(c,p,col,w);
 
+const devices=[["TK-01",231,340],["SM-101",690,340],["P-02",1124,340]];
+
 function technicalSheet(selected,author) {
   const w=1400,h=960;
   const map=canvasMap(w,h),c=map.image.getContext("2d");
@@ -23,7 +25,6 @@ function technicalSheet(selected,author) {
   lettering(b,"砂磨流程图",73,107,47,INK,true);lettering(b,"PROCESS & INSTRUMENTATION",73,144,24,FINE);
   lettering(b,"PID – 01",1317,104,53,INK,true,"right");lettering(b,"DRAWING  /  A3",1317,145,21,FINE,false,"right");
   line(b,[[69,171],[1330,171]],FINE,2);
-  const devices=[["TK-01",231,340],["SM-101",690,340],["P-02",1124,340]];
   const flow=[[72,352],[161,352],[161,307],[291,307],[291,354],[409,354],[409,327],[606,327],[606,351],[923,351],[923,319],[1058,319],[1058,350],[1314,350]];
   line(b,flow,INK,4);
   for(const x of [350,522,806,978,1254]){b.fillStyle=INK;b.beginPath();b.moveTo(x+5,349);b.lineTo(x-7,342);b.lineTo(x-7,356);b.fill();}
@@ -146,5 +147,6 @@ export function makeDrafting(scene,room,h,author) {
   shaft(h.steel,1.0,3.7,9,76);shaft(h.rubber,.24,.85,5,82.8,12);
   shaft(h.seam,3.6,3.6,4,-44);shaft(h.steel,2.8,2.8,7,-49);shaft(h.orange,2.35,2.35,3,-54);
   pp.tube(h.alloy,[[0,2.9,-43],[0,5,-40],[0,5.6,-26],[0,5,-12],[0,3.6,-9]],.72,20);pp.build(pen);
-  return {group:root,sheet,draw:drawing.draw};
+  const targets=Object.fromEntries(devices.map(([id,x,y])=>[id,new T.Vector3((x/1400-.5)*286,5,(y/960-.5)*197)]));
+  return {group:root,targets,draw:drawing.draw};
 }

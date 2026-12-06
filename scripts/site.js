@@ -2,11 +2,7 @@
 
 (() => {
   const config = window.WORKSHOP;
-  const dialog = document.querySelector("#project-dialog");
-  const host = document.querySelector("#demo-host");
-  const icons = {drawing:"target", sources:"book", board:"chip"};
-  const iconMarkup = name => '<svg class="icon" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
-  let lastTrigger = null, cleanup = null;
+  const pathFor = id => id==="sources" ? "#resume" : "#project/"+id;
 
   document.title = config.name + " · 个人工作台";
   document.querySelector(".signature").setAttribute("aria-label", config.name + "，返回工作台");
@@ -41,7 +37,7 @@
   for (const project of config.projects) {
     const row = document.createElement("a");
     row.className = "project-row";
-    row.href = "#project/" + project.id;
+    row.href = pathFor(project.id);
     row.dataset.projectLink = project.id;
     const thumb = document.createElement("span");
     thumb.className = "row-thumb thumb-" + project.id;
@@ -53,86 +49,155 @@
     const summary = document.createElement("span");
     summary.className = "row-summary"; summary.textContent = project.summary;
     const open = document.createElement("span");
-    open.className="open-label"; open.innerHTML='<span>打开演示</span>'+iconMarkup("plus");
+    open.className="open-label"; open.innerHTML='<span>打开</span><span aria-hidden="true">↗</span>';
     row.append(thumb, heading, summary, open);
     list.append(row);
   }
-  const hero = document.querySelector("#workbench");
-  const room = window.createWorkshopRoom(config,openProject);
-  let routeId = "", generation = 0, originScroll = 0;
+  const hero=document.querySelector("#workbench");
+  const view=document.querySelector("#object-view"),screen=document.querySelector("#crt-browser");
+  const returnButton=document.querySelector("#leave-object"),power=document.querySelector('[data-on-object="power"]');
+  const fader=document.querySelector("#brightness"),paperButtons=[...document.querySelectorAll("#paper-targets button")];
+  const background=[...document.querySelectorAll(".skip-link,.topbar,.room-stage,.hero-intro,.hero-tools,main>.reading")];
+  const back=document.querySelector("#browser-back"),forward=document.querySelector("#browser-forward");
+  const resume=window.createResumeBrowser(config),room=window.createWorkshopRoom(config,openProject);
+  const units={"TK-01":"储料罐","SM-101":"卧式砂磨机","P-02":"输送泵"};
+  let powered=false,brightness=70,unit="SM-101",active="",address="",generation=0;
+  let originScroll=0,origin=null,session="",trail=[],step=-1,enteredFromRoom=false;
 
-  function releaseDemo() {
-    if (typeof cleanup === "function") cleanup();
-    cleanup = null;
-    host.replaceChildren();
-  }
-  async function syncRoute() {
-    const id = location.hash.startsWith("#project/") ? location.hash.slice(9) : "";
-    const item = config.projects.find(project => project.id === id);
-    const next = item ? item.id : "";
-    if(next===routeId) return;
-    routeId=next;
-    const token=++generation;
-    if(dialog.open) dialog.close();
-    document.body.classList.remove("modal-open");
-    releaseDemo();
-    if(!item){
-      room.focus("");
-      if(lastTrigger?.isConnected) {
-        scrollTo({top:originScroll,behavior:"instant"});
-        lastTrigger.focus({preventScroll:true});
-      }
-      lastTrigger=null;
-      return;
+  function parse(hash){
+    if(typeof hash!=="string")return null;
+    if(hash==="#project/sources")hash="#resume";
+    if(hash==="#project/board"||hash==="#project/drawing")return {id:hash.slice(9),hash};
+    if(hash.startsWith("#resume/work/")){
+      const slug=hash.slice("#resume/work/".length);
+      return config.resume.works.some(work=>work.slug===slug)?{id:"sources",hash,path:"work/"+slug}:null;
     }
-    hero.scrollIntoView({block:"start",behavior:"instant"});
-    await room.focus(id);
-    if(token!==generation)return;
-    document.querySelector("#dialog-object").textContent = item.object;
-    document.querySelector("#dialog-category").textContent = item.english;
-    document.querySelector("#dialog-icon use").setAttribute("href","#i-"+(icons[id]||"book"));
-    document.querySelector("#dialog-title").textContent = item.name;
-    document.querySelector("#dialog-intro").textContent = item.detail;
-    dialog.showModal();
-    document.body.classList.add("modal-open");
-    const demo = window.WorkshopDemos[id];
-    if (typeof demo === "function") cleanup = demo(host,config);
-    else host.textContent = item.summary;
-    dialog.scrollTop = 0;
-    document.querySelector("#close-dialog").focus({preventScroll:true});
+    const matches=/^#resume(?:\/(work|archive|cad(?:\/(?:TK-01|SM-101|P-02))?))?$/.exec(hash);
+    return matches?{id:"sources",hash,path:matches[1]||""}:null;
   }
-  function openProject(id, trigger) {
-    if (!config.projects.some(project=>project.id===id)) return;
-    if(!routeId){ lastTrigger=trigger || document.activeElement; originScroll=window.scrollY; }
-    if (location.hash !== "#project/"+id) history.pushState({workshopProject:id}, "", "#project/"+id);
+  function rememberStart(trigger,hasRoom){
+    origin=trigger||document.activeElement;originScroll=window.scrollY;
+    enteredFromRoom=hasRoom;session=String(Date.now())+"-"+Math.random().toString(36).slice(2);
+    trail=[];step=-1;
+  }
+  function navigate(hash,trigger){
+    const next=parse(hash);if(!next||next.hash===address)return;
+    if(!active&&!address)rememberStart(trigger,true);
+    trail.splice(step+1);trail.push(next.hash);step=trail.length-1;
+    history.pushState({deskSession:session,step},"",next.hash);
     syncRoute();
   }
-  function closeProject() {
-    if (!routeId) return;
-    if (history.state && history.state.workshopProject) history.back();
-    else {
-      history.replaceState(null,"","#workbench");
-      syncRoute();
-      hero.scrollIntoView({block:"start",behavior:"instant"});
+  function openProject(id,trigger){navigate(pathFor(id),trigger);}
+  function leave(){
+    if(!active&&!address)return;
+    if(enteredFromRoom&&history.state?.deskSession===session){
+      history.go(-step-1);
+    }else{
+      history.replaceState(null,"","#workbench");syncRoute();hero.scrollIntoView({block:"start",behavior:"instant"});
     }
   }
-  document.addEventListener("keydown",event=>{
-    if(event.key==="Escape" && routeId && !dialog.open){event.preventDefault();closeProject();}
+  function publish(detail){document.dispatchEvent(new CustomEvent("workshop-demo",{detail}));}
+  const still=document.querySelector("#object-still"),lit=document.querySelector("#object-lit");
+  const controlCanvas=document.querySelector("#still-controls"),controlAtlas=new Image();
+  function drawFlatControls(){
+    if(active!=="board"||controlCanvas.hidden||!controlAtlas.naturalWidth)return;
+    // The tiles show the same rendered region of the control strip at every switch and fader setting.
+    const tile=Math.round(brightness/5)+(powered?21:0),w=404,h=164;
+    controlCanvas.getContext("2d").drawImage(controlAtlas,tile%6*w,Math.floor(tile/6)*h,w,h,305,486,w,h);
+  }
+  function stillSource(image,name){
+    const url="assets/scene/"+name+".webp";
+    if(image.getAttribute("src")!==url)image.src=url;
+  }
+  controlAtlas.addEventListener("load",drawFlatControls);
+  function updateStill(){
+    if(hero.querySelector("#room-stage").dataset.mode==="scene"||!active)return;
+    lit.hidden=controlCanvas.hidden=active!=="board";
+    if(active==="board"){
+      stillSource(still,"control-board-off");stillSource(lit,"control-board-on");stillSource(controlAtlas,"control-settings");
+      lit.style.opacity=powered?brightness/100:0;drawFlatControls();
+    }else stillSource(still,active==="drawing"?"print-"+unit:"resume-shell");
+  }
+  new MutationObserver(updateStill).observe(document.querySelector("#room-stage"),{attributes:true,attributeFilter:["data-mode"]});
+  function updateBoard(){
+    power.setAttribute("aria-pressed",String(powered));fader.value=String(brightness);
+    fader.setAttribute("aria-valuetext",brightness+"%");
+    document.querySelector("#board-output").textContent=powered?"已通电 · "+brightness+"%":"电源关 · "+brightness+"%";
+    publish({id:"board",powered,brightness});updateStill();
+  }
+  function updatePaper(){
+    for(const key of paperButtons)key.setAttribute("aria-pressed",String(key.dataset.onObject===unit));
+    document.querySelector("#paper-selection").textContent=unit+" · "+units[unit];
+    document.querySelector("#open-cad").href="#resume/cad/"+unit;
+    publish({id:"drawing",unit});updateStill();
+  }
+  power.addEventListener("click",()=>{powered=!powered;updateBoard();});
+  fader.addEventListener("input",()=>{brightness=Number(fader.value);updateBoard();});
+  for(const button of paperButtons)button.addEventListener("click",()=>{unit=button.dataset.onObject;updatePaper();});
+  back.addEventListener("click",()=>history.back());forward.addEventListener("click",()=>history.forward());
+  returnButton.addEventListener("click",leave);
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&active){e.preventDefault();leave();}});
+  function historyControls(){
+    back.disabled=step<=0||parse(trail[step-1])?.id!=="sources";
+    forward.disabled=step>=trail.length-1||parse(trail[step+1])?.id!=="sources";
+  }
+  function visibility(id){
+    for(const key of ["board","drawing"]){
+      document.querySelector("#"+(key==="drawing"?"paper":key)+"-targets").hidden=id!==key;
+      document.querySelector("#"+key+"-caption").hidden=id!==key;
+    }
+    screen.hidden=id!=="sources";
+  }
+  async function syncRoute(){
+    const next=parse(location.hash),hash=next?.hash||"";
+    if(next&&location.hash!==hash)history.replaceState(history.state,"",hash);
+    if(next){
+      if(!session||history.state?.deskSession!==session){
+        rememberStart(null,false);step=0;trail=[hash];history.replaceState({deskSession:session,step},"",hash);
+      }else step=history.state.step;
+    }
+    if(hash===address){historyControls();return;}
+    const previous=active,ticket=++generation;address=hash;active=next?.id||"";
+    historyControls();
+    if(previous==="sources"&&active!=="sources")resume.clear();
+    view.dataset.station=active;
+    if(!next){
+      view.hidden=true;visibility("");document.body.classList.remove("station-open");
+      for(const el of background)el.inert=false;
+      room.focus("");step=-1;
+      document.title=config.name+" · 个人工作台";
+      if(origin?.isConnected){scrollTo({top:originScroll,behavior:"instant"});origin.focus({preventScroll:true});}
+      origin=null;return;
+    }
+    if(previous!==active||view.hidden){
+      view.hidden=true;visibility("");
+      hero.scrollIntoView({block:"start",behavior:"instant"});
+      document.body.classList.add("station-open");
+      for(const el of background)el.inert=true;
+      await room.focus(active);
+    }
+    if(ticket!==generation)return;
+    view.hidden=false;visibility(active);
+    let title;
+    if(active==="sources"){
+      title=resume.render(next.path);publish({id:"sources"});updateStill();
+      document.querySelector("#browser-page").focus({preventScroll:true});
+    }else{
+      if(active==="board")updateBoard();else updatePaper();
+      title=active==="board"?"开发板":"工程图纸";
+      returnButton.focus({preventScroll:true});
+    }
+    view.setAttribute("aria-label",title);
+    document.title=title+" · "+config.name;
+  }
+  document.addEventListener("click",e=>{
+    const link=e.target.closest("a");
+    if(!link||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    const hash=link.getAttribute("href");
+    if(!parse(hash))return;
+    e.preventDefault();navigate(hash,link);
   });
-  document.addEventListener("click", event => {
-    const link = event.target.closest("a[data-project-link]");
-    if (!link || event.defaultPrevented || event.button!==0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault(); openProject(link.dataset.projectLink, link);
-  });
-  document.querySelector("#close-dialog").addEventListener("click", closeProject);
-  dialog.addEventListener("cancel", event => {event.preventDefault();closeProject();});
-  dialog.addEventListener("click", event => {
-    if (event.target!==dialog) return;
-    const box=dialog.getBoundingClientRect();
-    if(event.clientX<box.left || event.clientX>box.right || event.clientY<box.top || event.clientY>box.bottom) closeProject();
-  });
-  window.addEventListener("popstate", syncRoute);
-  window.addEventListener("hashchange", syncRoute);
+  window.addEventListener("popstate",syncRoute);window.addEventListener("hashchange",syncRoute);
   syncRoute();
 
   const sound = document.querySelector("#sound-toggle");

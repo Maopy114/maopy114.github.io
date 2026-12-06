@@ -4,16 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101b1e">
-  <meta name="description" content="Mao Pengyun 的互动工作台。打开图纸、资料终端和开发板，亲手试三个小项目。">
+  <meta name="description" content="Mao Pengyun 的互动工作台。点电脑读个人简历，翻看工程图纸，试试桌上的开发板。">
   <title>Mao Pengyun · 个人工作台</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/fonts/display.css">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="assets/workstation.css">
   <noscript><style>.room-controls,.gesture{display:none}</style></noscript>
   <script defer src="site-content.js"></script>
   <script type="importmap">{"imports":{"three":"./assets/vendor/three169/three.module.min.js","three/addons/":"./assets/vendor/three169/"}}</script>
   <script defer src="scripts/room.js"></script>
   <script defer src="scripts/demos.js"></script>
+  <script defer src="scripts/resume.js"></script>
   <script defer src="scripts/site.js"></script>
 </head>
 <body>
@@ -43,7 +45,7 @@
       </div>
       <header class="topbar">
         <a class="signature" href="#workbench" aria-label="Mao Pengyun，返回工作台"><span class="monogram" aria-hidden="true">mp<span>.</span></span><span class="signature-label">个人工作室</span></a>
-        <nav aria-label="主导航"><a class="current" href="#workbench" aria-current="location">工作台</a><a href="#projects">项目索引</a><a href="#about">关于我</a><a class="nav-git" data-github href="https://github.com/Maopy114" aria-label="在 GitHub 查看 Maopy114"><svg class="icon"><use href="#i-github"/></svg><span>GitHub</span></a></nav>
+        <nav aria-label="主导航"><a class="current" href="#workbench" aria-current="location">工作台</a><a href="#projects">项目索引</a><a href="#resume" data-project-link="sources">个人简历</a><a class="nav-git" data-github href="https://github.com/Maopy114" aria-label="在 GitHub 查看 Maopy114"><svg class="icon"><use href="#i-github"/></svg><span>GitHub</span></a></nav>
       </header>
       <div class="hero-intro">
         <h1 id="site-name"><span>Mao</span> <span>Pengyun<em>.</em></span></h1>
@@ -53,6 +55,26 @@
         <span class="gesture" id="room-status" role="status"><svg class="icon"><use href="#i-hand"/></svg><span id="gesture-full">点桌上的物件看项目</span></span>
         <div class="room-controls"><button id="room-reset" type="button" aria-label="视角回正" title="视角回正" hidden><svg class="icon"><use href="#i-reset"/></svg></button><button id="sound-toggle" type="button" aria-label="开启环境音" aria-pressed="false"><svg class="icon"><use href="#i-sound"/></svg><span id="sound-label">环境音 关</span></button></div>
       </div>
+      <section id="object-view" aria-label="物件特写" hidden>
+        <div class="still-stage" aria-hidden="true"><img id="object-still" alt=""><img id="object-lit" alt="" hidden><canvas id="still-controls" width="1000" height="700" hidden></canvas></div>
+        <button type="button" class="return-to-room" id="leave-object"><span aria-hidden="true">←</span> 工作台</button>
+        <div id="paper-targets" class="object-controls" role="group" aria-label="图纸上的设备" hidden>
+          <button class="physical-target" type="button" data-on-object="TK-01" aria-label="选择储料罐 TK-01"></button>
+          <button class="physical-target" type="button" data-on-object="SM-101" aria-label="选择砂磨机 SM-101"></button>
+          <button class="physical-target" type="button" data-on-object="P-02" aria-label="选择输送泵 P-02"></button>
+        </div>
+        <div id="board-targets" class="object-controls" role="group" aria-label="开发板上的控制器" hidden>
+          <button type="button" class="physical-target" data-on-object="power" aria-label="开发板电源" aria-pressed="false"></button>
+          <label class="physical-target fader-target" data-on-object="dim"><input id="brightness" type="range" min="0" max="100" step="5" value="70" aria-label="推子亮度"></label>
+        </div>
+        <footer class="object-caption" id="board-caption" hidden><span>按下电源 · 拖动推子</span><output id="board-output" aria-live="polite">电源关</output></footer>
+        <footer class="object-caption" id="drawing-caption" hidden><span id="paper-selection" aria-live="polite"></span><a id="open-cad" href="#resume/cad/SM-101">查看三维模型 <span aria-hidden="true">↗</span></a></footer>
+        <section class="crt-browser" id="crt-browser" aria-label="电脑中的个人网站" hidden>
+          <header class="browser-bar"><span class="browser-globe" aria-hidden="true">◎</span><span id="window-title">个人简历</span><span class="browser-bar-lines" aria-hidden="true"></span></header>
+          <div class="browser-tools"><button type="button" id="browser-back" aria-label="浏览器后退" title="后退">◀</button><button type="button" id="browser-forward" aria-label="浏览器前进" title="前进">▶</button><a href="#resume" aria-label="简历首页" title="首页">⌂</a><span class="browser-location" id="browser-location"></span></div>
+          <div class="browser-page" id="browser-page" tabindex="0" aria-label="网页内容"></div>
+        </section>
+      </section>
     </section>
 
     <section class="index-section reading" id="projects" tabindex="-1" aria-labelledby="index-heading">
@@ -66,12 +88,5 @@
       <div class="about-copy"><p id="about-text">我喜欢把抽象的东西做成能动手试的小工具。</p><a class="github-text" data-github href="https://github.com/Maopy114"><svg class="icon"><use href="#i-github"/></svg>GitHub <span id="about-handle">@Maopy114</span></a> <a class="credit-link" href="assets/scene/credits.html">场景与素材署名</a></div>
     </section>
   </main>
-  <dialog id="project-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-intro">
-    <section class="dialog-inner">
-      <div class="dialog-bar"><span class="dialog-object"><svg class="icon" id="dialog-icon"><use href="#i-target"/></svg><span id="dialog-object"></span></span><button type="button" class="dialog-close" id="close-dialog" aria-label="关闭项目"><svg class="icon"><use href="#i-close"/></svg><span>关闭</span></button></div>
-      <header class="dialog-heading"><div class="section-label" id="dialog-category"></div><h2 id="dialog-title"></h2><p id="dialog-intro"></p></header>
-      <div class="demo-host" id="demo-host"></div>
-    </section>
-  </dialog>
 </body>
 </html>

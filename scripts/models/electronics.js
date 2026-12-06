@@ -64,6 +64,37 @@ function identification(root,x,y,z,w,d,lines){
   return plane(root,w,d,finish("#fff",.72,0,{map:tex,transparent:true,depthWrite:false}),x,y,z,UP);
 }
 
+// A rocker switch and a linear potentiometer share the front edge of the bench.
+function controlStrip(root,h) {
+  const plate=new Parts(),front=68,left=-44,right=4;
+  plate.box(h.teal,142,4,27,-18,4.5,front,2.1);
+  plate.box(h.seam,22,2.5,15,-71,7.4,front,1.7);
+  plate.box(h.recess,right-left+7,1.6,4,(left+right)/2,7.05,front,.75);
+  for(let i=0;i<=10;i++)plate.box(h.alloy,.55,.3,i%5===0?2.7:1.45,left+i*(right-left)/10,6.75,front-4.4);
+  plate.box(h.rubber,29,.8,12.5,32,7,front,.9);plate.build(root);
+  const rocker=new T.Group();rocker.position.set(-71,9,front);root.add(rocker);
+  const switchParts=new Parts();switchParts.box(h.orange,16,5,10.5,0,0,0,1.5);
+  switchParts.box(h.linen,5,.27,.75,0,2.59,-2.1,.15);switchParts.build(rocker);
+  const cap=new T.Group();cap.position.set(left,9,front);root.add(cap);
+  const capParts=new Parts();capParts.box(h.edge,7.7,5,10.2,0,0,0,.95);
+  capParts.box(h.seam,.8,.3,7,0,2.57,0,.15);capParts.build(cap);
+  const labels=canvasMap(900,75,c=>{
+    lettering(c,"POWER",16,54,52,"#eadfc3",true);
+    lettering(c,"DIMMER",342,54,48,"#d6d9c3",true);lettering(c,"PWM",778,54,45,"#d6d9c3",true);
+  });
+  plane(root,135,4.9,finish("#fff",.7,0,{map:labels,transparent:true,depthWrite:false}),-18,6.62,front+9.2,UP);
+  const readout=canvasMap(250,90),ctx=readout.image.getContext("2d");
+  plane(root,25,9,new T.MeshBasicMaterial({map:readout,toneMapped:false}),32,7.48,front,UP);
+  const points={power:new T.Vector3(-71,11,front),start:new T.Vector3(left,11,front),end:new T.Vector3(right,11,front)};
+  return {points,update(on,brightness){
+    rocker.rotation.x=on?-.26:.26;
+    cap.position.x=left+(right-left)*brightness/100;
+    ctx.fillStyle="#141c1b";ctx.fillRect(0,0,250,90);
+    lettering(ctx,on?brightness+"%":"OFF",125,70,67,on?"#ffcd78":"#bbb69a",true,"center");
+    readout.needsUpdate=true;
+  }};
+}
+
 export function makeElectronics(scene,room,h) {
   hideMaterials(room,["notepad","notepad_top","pen"]);
   const root=groupAt(scene,.491,.761,-1.3,-.12);root.userData.projectId="board";
@@ -161,5 +192,12 @@ export function makeElectronics(scene,room,h) {
     c.fillStyle=g;c.fillRect(0,0,96,96);});
   const halo=new T.Sprite(new T.SpriteMaterial({map:haloMap,transparent:true,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));
   halo.scale.set(34,34,1);halo.position.set(ledX,top+5.8,ledZ);halo.visible=false;root.add(halo);
-  return {group:root, setLight(level){ledMat.emissiveIntensity=level*4.5;halo.visible=level>0;halo.material.opacity=level*.86;}};
+  const strip=controlStrip(root,h);
+  function setControls(powered,brightness) {
+    const level=powered?brightness/100:0;
+    ledMat.emissiveIntensity=level*4.5;halo.visible=level>0;halo.material.opacity=level*.86;
+    strip.update(powered,brightness);
+  }
+  setControls(false,70);
+  return {group:root,controls:strip.points,setControls};
 }
