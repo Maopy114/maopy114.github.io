@@ -1,33 +1,27 @@
 "use strict";
 
-// Low-resolution artwork for the homepage displayed by the workshop computer.
+// Pixel-art thumbnail in the personal website's masthead.
 function drawDeskIcon(canvas) {
   const c=canvas.getContext("2d");
   if(!c)return;
-  const ink="#122d30",shadow="#244448",mid="#82a398",light="#d4d5ad",edge="#b1bb9d",amber="#eda86c";
-  const box=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
-  function shape(points,color){
-    c.fillStyle=color;c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill();
+  function polygon(points,fill){
+    c.beginPath();c.moveTo(...points[0]);for(const point of points.slice(1))c.lineTo(...point);
+    c.closePath();c.fillStyle=fill;c.fill();
   }
-  for(let y=10;y<91;y+=6)for(let x=8;x<137;x+=6)box(x,y,1,1,"#396365");
-  shape([[8,71],[80,57],[137,76],[64,95]],shadow);
-  shape([[24,62],[84,49],[113,59],[50,75]],light);
-  shape([[24,62],[50,73],[50,81],[24,69]],mid);
-  shape([[50,73],[113,59],[113,68],[50,81]],edge);
-  shape([[60,73],[86,67],[86,69],[60,75]],ink);
-  shape([[39,19],[93,8],[106,15],[49,28]],light);
-  shape([[39,19],[49,26],[49,64],[39,56]],mid);
-  shape([[49,26],[106,14],[106,51],[49,65]],edge);
-  shape([[54,29],[101,19],[101,47],[54,58]],ink);
-  shape([[57,31],[98,22],[98,44],[57,54]],"#325d5b");
-  for(let i=0;i<4;i++)shape([[61,35+i*4],[89-i*4,29+i*4],[89-i*4,30+i*4],[61,36+i*4]],i===0?amber:"#9ec1a5");
-  for(let i=0;i<5;i++)box(41,31+i*4,3,1,shadow);
-  box(97,50,3,2,amber);
-  shape([[47,82],[99,71],[113,77],[62,90]],light);
-  shape([[62,90],[113,77],[113,80],[62,94]],mid);
-  for(let row=0;row<3;row++)for(let k=0;k<9;k++)box(55+k*4+row*3,82-k+row*2,3,1,shadow);
-  shape([[116,69],[123,67],[129,70],[129,74],[122,76],[116,73]],edge);
-  box(122,69,1,2,shadow);
+  polygon([[7,69],[92,56],[139,73],[69,93]],"#163336");
+  polygon([[20,28],[91,13],[99,58],[29,72]],"#97aba9");
+  polygon([[23,29],[89,16],[96,55],[31,68]],"#202b3c");
+  polygon([[26,31],[87,19],[93,52],[33,64]],"#47588b");
+  polygon([[62,36],[73,42],[82,29],[79,41],[74,46],[74,54],[70,54],[69,46]],"#c9d5e7");
+  polygon([[29,72],[99,58],[125,69],[54,87]],"#859293");
+  polygon([[54,87],[125,69],[125,72],[54,90],[29,75],[29,72]],"#434f54");
+  for(let row=0;row<5;row++){
+    for(let i=0;i<14;i++){
+      const x=36+i*4.4+row*2.5,y=70-i*.89+row*1.14;
+      polygon([[x,y],[x+3.6,y-.72],[x+4.9,y-.13],[x+1.25,y+.62]],"#344147");
+    }
+  }
+  polygon([[61,78],[80,74],[88,77],[68,82]],"#69797d");
 }
 
 window.createResumeBrowser=function createResumeBrowser(config) {

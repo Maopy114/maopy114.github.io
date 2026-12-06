@@ -1,163 +1,184 @@
 import * as T from "three";
-import {Parts,UP,canvasMap,finish,groupAt,hideMaterials,lettering,plane,profile,rounded,screw} from "./model-tools.js";
-import {glassScreen} from "./displays.js";
+import {Parts,UP,canvasMap,finish,groupAt,hideMaterials,plane,profile,random} from "./model-tools.js";
+import {legionWordmark} from "./displays.js";
 
-function fascia(ctx,w,h,kind) {
-  if(kind==="monitor"){
-    ctx.fillStyle="#485952";ctx.fillRect(0,0,w,h);
-    ctx.fillStyle="#d6a45d";ctx.fillRect(0,0,12,h);
-    lettering(ctx,"MP",38,96,77,"#ede7ce",true);
-    lettering(ctx,"TERMINAL  /  01",183,60,31,"#d5d9bc",true);
-    lettering(ctx,"PERSONAL SYSTEMS",184,100,20,"#b6c2ad");
-  }else{
-    ctx.fillStyle="#b7b6a0";ctx.fillRect(0,0,w,h);
-    lettering(ctx,"POWER",18,57,33,"#424a41",true);lettering(ctx,"HDD",174,57,32,"#424a41",true);
-    lettering(ctx,"SYSTEM  /  16",18,108,26,"#49544b");
-  }
+const panelWidth=344.6, panelHeight=panelWidth*10/16;
+const deckY=19.2;
+
+function finishes() {
+  const noise=random(83),grain=canvasMap(128,128,(c,w,h)=>{
+    const pixels=c.createImageData(w,h);
+    for(let i=0;i<pixels.data.length;i+=4){
+      const value=202+Math.floor(noise()*52);
+      pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=value;pixels.data[i+3]=255;
+    }
+    c.putImageData(pixels,0,0);
+  });
+  grain.colorSpace=T.NoColorSpace;grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.repeat.set(6,4);
+  return {
+    deck:finish("#575b62",.53,.32,{roughnessMap:grain}),
+    lid:finish("#646870",.48,.50,{roughnessMap:grain}),
+    base:finish("#373a41",.68,.15),
+    well:finish("#282b32",.78,.04),
+    black:finish("#14171d",.81,.04),
+    hinge:finish("#343740",.41,.39),
+    cap:finish("#32353c",.58,.12),
+    keyEdge:finish("#8f969e",.48,.22,{emissive:"#cbdfff",emissiveIntensity:.10}),
+    pad:finish("#50545b",.50,.27),
+    metal:finish("#a9aeb7",.32,.72)
+  };
 }
 
-function faceLabel(parent,w,h,x,y,z,draw) {
-  const map=canvasMap(512,128,draw);
-  return plane(parent,w,h,finish("#fff",.54,.10,{map}),x,y,z);
+function nameplate(parent,x,y,z,rx,ry,rz) {
+  const map=canvasMap(192,56,(c,w,h)=>{
+    const foil=c.createLinearGradient(0,0,w,h);
+    foil.addColorStop(0,"#adb4ba");foil.addColorStop(.45,"#eceded");foil.addColorStop(1,"#a4aab0");
+    c.fillStyle=foil;c.fillRect(0,0,w,h);
+    c.font="bold 41px Arial";c.fillStyle="#24282c";c.fillText("Lenovo",13,44);
+  });
+  plane(parent,26,7.4,finish("#ffffff",.41,.24,{map}),x,y,z,rx,ry,rz);
 }
 
-function drive(p,h,x,y,z,width,hgt) {
-  p.box(h.seam,width,hgt,5,x,y,z,2);
-  p.box(h.teal,width-4,hgt-3,4,x,y,z+2,1.5);
-  p.box(h.recess,width*.76,3.8,2,x-3,y+2,z+4.6,1);
-  p.box(h.edge,width*.40,1.4,.9,x-5,y+5,z+4.9);
-  p.box(h.rubber,12,4.2,3,x+width*.35,y-7,z+5.2,.8);
-  p.box(h.brass,4,1.8,1,x-width*.34,y-7,z+4.4,.4);
-}
-
-function makeKeyboard(scene,h) {
-  const root=groupAt(scene,.047,.7605,-1.303,.025);root.userData.projectId="sources";
+function buildDeck(root,m) {
   const p=new Parts();
-  p.add(profile([[435,140,11,0],[446,149,12,4],[447,150,12,10],[443,146,10,14],[434,138,9,16]],{steps:4}),h.ivory,0,0,0,UP);
-  p.add(profile([[424,128,6,0],[427,131,7,2],[422,127,5,3]],{steps:4}),h.seam,0,16,0,UP);
-  p.box(h.rubber,426,3,126,0,17,0,1);
-  const rows=[
-    ["ESC","F1","F2","F3","F4","F5","F6","F7","F8","F9","F10","F11","F12"],
-    ["~","1","2","3","4","5","6","7","8","9","0","-","=","BACK"],
-    ["TAB","Q","W","E","R","T","Y","U","I","O","P","[","]","\\"],
-    ["CAPS","A","S","D","F","G","H","J","K","L",";","'","ENTER"],
-    ["SHIFT","Z","X","C","V","B","N","M",",",".","/","SHIFT"],
-    ["CTRL","ALT","SPACE","ALT","CTRL"]
-  ];
-  const wide={TAB:1.42,CAPS:1.73,ENTER:2.15,SHIFT:2.18,BACK:1.77,CTRL:1.45,ALT:1.4,SPACE:6.1};
-  const keyRecords=[],pitch=19, zRows=[-48,-26,-7,12,31,50];
-  function key(label,x,z,w,row,mod=false) {
-    const depth=16.7, height=7.8+Math.max(0,2-row)*.65, y=17.8+(49-z)*.033;
-    const mat=label==="ESC"?h.orange:mod?h.edge:h.linen;
-    const shape=profile([[w-1,depth,2.3,0],[w,depth+.6,2.5,.9],[w-2,depth-1.3,2.2,3],
-      [w-4.2,depth-3.1,2,height],[w-5,depth-4,1.6,height+.3],[w-8,depth-6,1.2,height-.45]],{steps:2});
-    p.add(shape,mat,x,y,z,UP);
-    if(label!=="SPACE")keyRecords.push({label,width:w-5,x,y:y+height+.45,z,light:label==="ESC"});
+  for(const z of [-101,100])p.box(m.black,295,3.3,6,0,1.65,z,1.4);
+  p.add(profile([[346,246,8,2.9],[355,257,7,5.6],[359,261,6,12.2],
+    [359.7,262.3,5.5,16.8]],{steps:5}),m.base,0,0,0,UP);
+  p.add(profile([[359.7,262.3,5.5,16.8],[359.7,262.3,5.5,17.5]],{steps:5}),m.black,0,0,0,UP);
+  p.add(profile([[359.7,262.3,5.5,17.5],[359.5,262.1,5.4,18.55],
+    [358.4,261,5.1,deckY]],{steps:5}),m.deck,0,0,0,UP);
+
+  // The keyboard pocket and the dropped arrow cluster follow separate outlines.
+  p.box(m.well,346,.55,105,0,deckY+.06,-24.4,1.6);
+  p.box(m.well,54,.58,24,79,deckY+.08,29.5,1.5);
+  p.add(profile([[121,76,2.1,0],[121,76,2.1,.44],[119.5,74.5,1.6,.44]],
+    {front:false,back:false,steps:4}),m.well,-37,deckY+.03,84,UP);
+  p.add(profile([[119.4,74.4,1.6,0],[119.2,74.2,1.6,.28]],
+    {back:false,steps:4}),m.pad,-37,deckY+.025,84,UP);
+  p.cylinder(m.black,6.1,6.4,.42,0,deckY+.27,-87,36);
+  p.cylinder(m.hinge,5.5,5.7,.58,0,deckY+.57,-87,36);
+  const indicator=new T.MeshBasicMaterial({color:"#e6f3ff",toneMapped:false});
+  for(let i=0;i<3;i++)p.add(new T.RingGeometry(4.45,5.05,16,1,i*2*Math.PI/3+.16,1.78),indicator,0,deckY+.89,-87,UP);
+
+  // A full-width thermal shelf sits behind the hinge, with three separate rear exhausts.
+  p.box(m.hinge,345,3.8,25,0,19.4,-116,1.7);
+  for(const [x,w] of [[-130,71],[0,112],[130,71]]){
+    p.box(m.black,w,11.2,1.4,x,11.3,-130.9,.7);
+    const count=Math.floor(w/3.8);
+    for(let i=0;i<count;i++)
+      p.box(m.hinge,1.15,9,2.4,x-(count-1)*1.9+i*3.8,11.0,-131.4,.28);
   }
-  rows.forEach((row,i)=>{
-    let x=-207;
-    row.forEach((label,n)=>{
-      const span=i===0?1:(wide[label]||1);
-      if(i===0 && [1,5,9].includes(n))x+=9;
-      key(label,x+span*pitch/2,zRows[i],span*pitch-1.25,i,label.length>1);
-      x+=span*pitch;
-    });
-  });
-  const nav=[["INS","HOME","PGU"],["DEL","END","PGD"]];
-  nav.forEach((row,i)=>row.forEach((s,j)=>key(s,96+j*pitch,zRows[i+1],17.7,i,true)));
-  key("↑",115,31,17.7,4,true);["←","↓","→"].forEach((s,j)=>key(s,96+j*pitch,50,17.7,5,true));
-  [["7","8","9"],["4","5","6"],["1","2","3"],["0",".","↵"]].forEach((row,i)=>row.forEach((s,j)=>key(s,164+j*pitch,zRows[i+2],17.7,i,s==="↵")));
-  p.box(h.teal,49,1.8,12,181,19,-48,1.3);
-  for(let i=0;i<3;i++)p.box(i===0?h.brass:h.edge,7,1.4,2.1,164+i*13,20,-48,.5);
+  for(const x of [-79,79]){
+    p.box(m.black,13,5.5,1.3,x,12.3,-131.6,.6);
+    p.box(x<0?m.metal:m.hinge,9,1.0,1.1,x,12.1,-132.35);
+  }
+  function sidePort(side,z,size,height) {
+    p.box(m.black,1.3,height,size,side*179.7,12.9,z,.65);
+    p.box(m.metal,.38,.75,size*.72,side*180.42,12.8,z);
+  }
+  sidePort(-1,-72,13,5);sidePort(-1,-39,9,3.9);sidePort(-1,-16,9,3.9);
+  p.cylinder(m.black,2.3,2.3,1.1,-180,12.4,10,18,0,Math.PI/2);
+  sidePort(1,-85,14.3,8);sidePort(1,-57,13,5);sidePort(1,-34,13,5);
+  p.box(m.black,1,1.3,15,180,12,1);
+  p.box(m.hinge,1.1,2.8,6.5,180,12,22,.4);
+  for(const x of [-144,144]){
+    p.box(m.black,24,5.4,15,x,22,-103,2);
+    p.cylinder(m.hinge,4.6,4.6,22,x,23.5,-102,28,0,Math.PI/2);
+  }
+  p.cylinder(m.hinge,3.0,3.0,268,0,23.7,-102.4,32,0,Math.PI/2);
   p.build(root);
-  const columns=12, cell=88, rowsCount=Math.ceil(keyRecords.length/columns);
-  const map=canvasMap(columns*cell,rowsCount*cell,c=>{
-    keyRecords.forEach((k,i)=>{
-      const x=i%columns*cell,y=Math.floor(i/columns)*cell;
-      lettering(c,k.label,x+cell/2,y+54,k.label.length>2?22:34,k.light?"#ffe9c6":"#32382f",true,"center");
-    });
-  });
-  const geoPositions=[],geoUV=[],indices=[];
-  keyRecords.forEach((k,i)=>{
-    const x=k.x,z=k.z,y=k.y,hw=Math.min(k.width/2,13.4),hd=5.6;
-    const u=(i%columns)/columns,v=1-(Math.floor(i/columns)+1)/rowsCount;
-    geoPositions.push(x-hw,y,z+hd,x+hw,y,z+hd,x+hw,y,z-hd,x-hw,y,z-hd);
-    geoUV.push(u,v,u+1/columns,v,u+1/columns,v+1/rowsCount,u,v+1/rowsCount);
-    const j=i*4;indices.push(j,j+1,j+2,j,j+2,j+3);
-  });
-  const marks=new T.BufferGeometry();marks.setAttribute("position",new T.Float32BufferAttribute(geoPositions,3));marks.setAttribute("uv",new T.Float32BufferAttribute(geoUV,2));marks.setIndex(indices);marks.computeVertexNormals();
-  root.add(new T.Mesh(marks,finish("#ffffff",.75,0,{map,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1})));
-  return root;
+  nameplate(root,173,deckY+.16,101,UP,0,Math.PI/2);
 }
 
-function frontKnob(p,h,x,y,z,r) {
-  p.cylinder(h.recess,r+2,r+2,1.6,x,y,z,36,Math.PI/2);
-  p.cylinder(h.edge,r,r+1,5,x,y,z+2.8,36,Math.PI/2);
-  for(let i=0;i<18;i++){
-    const a=i*Math.PI/9;
-    p.add(new T.BoxGeometry(1.25,2.2,3.6),h.seam,x+(r-.7)*Math.sin(a),y+(r-.7)*Math.cos(a),z+3,0,0,-a);
+function keyboard(root,m) {
+  const p=new Parts(),keys=[];
+  const pitch=18,capY=deckY+1.92;
+  function key(label,x,z,width,depth=15.2,sub="") {
+    const layers=[[width,depth,2.2,0],[width,depth,2.2,.27],
+      [width-.9,depth-1.0,2.0,1.14],[width-1.7,depth-1.85,1.8,1.39]];
+    p.add(profile([[width+.7,depth+.7,2.25,0],[width+.5,depth+.5,2.22,.45]],{steps:3}),m.keyEdge,x,deckY+.4,z,UP);
+    p.add(profile(layers,{steps:3}),m.cap,x,capY-1.39,z,UP);
+    keys.push({label,x,z,width,depth,sub});
   }
-  p.cylinder(h.ivory,r-1.1,r-1,1.3,x,y,z+5.4,32,Math.PI/2);
-  p.box(h.darkInk,1.3,4,.3,x,y+r*.45,z+6.25,.13);
+  function mainRow(z,items) {
+    let start=-171;
+    for(const item of items){
+      const [label,units=1,sub=""]=Array.isArray(item)?item:[item];
+      key(label,start+units*pitch/2,z,units*pitch-1.8,15.2,sub);
+      start+=units*pitch;
+    }
+  }
+  const fx=[-162,-137,-121,-105,-89,-66,-50,-34,-18,5,21,37,53];
+  ["Esc","F1","F2","F3","F4","F5","F6","F7","F8","F9","F10","F11","F12"].forEach((label,i)=>key(label,fx[i],-70,14.2,10.2));
+  ["Ins","Del","Home","End","PgUp","PgDn"].forEach((s,i)=>key(s,76+i*17.65,-70,15.6,10.2));
+  mainRow(-54,[["\u0060",1,"~"],["1",1,"!"],["2",1,"@"],["3",1,"#"],["4",1,"$"],["5",1,"%"],["6",1,"^"],["7",1,"&"],["8",1,"*"],["9",1,"("],["0",1,")"],"-","=",["Backspace",2]]);
+  mainRow(-36,[["Tab",1.5],..."QWERTYUIOP","[","]",["\\",1.5]]);
+  mainRow(-18,[["Caps",1.75],..."ASDFGHJKL",";","'",["Enter",2.25]]);
+  mainRow(0,[["Shift",2.25],..."ZXCVBNM",",",".","/",["Shift",2.75]]);
+  mainRow(18,[["Ctrl",1.18],"Fn","⊞",["Alt",1.12],["",5.25],["Alt",1.12],["Ctrl",1.23]]);
+  key("↑",79,18,16.0);["←","↓","→"].forEach((s,i)=>key(s,61+i*18,34,16,13.5));
+
+  const numX=[109.4,126.6,143.8,161.0];
+  [["Num","/","*","−"],["7","8","9"],["4","5","6"],["1","2","3"]].forEach((row,i)=>
+    row.forEach((s,j)=>key(s,numX[j],-54+i*18,15.3)));
+  key("+",numX[3],-27,15.3,32.8);key("Enter",numX[3],9,15.3,32.8);
+  key("0",(numX[0]+numX[1])/2,18,32.5);key(".",numX[2],18,15.3);
+  p.build(root);
+
+  // All legends share one transparent sheet, aligned to the tops of the physical keycaps.
+  const width=346,depth=124,midZ=-18;
+  const map=canvasMap(width*5,depth*5,c=>{
+    c.scale(5,5);c.translate(width/2,depth/2-midZ);
+    c.textBaseline="middle";c.fillStyle="#e6ecf2";
+    for(const k of keys){
+      if(!k.label)continue;
+      const arrows="←↑↓→".includes(k.label);
+      c.font=(k.label.length>2?"500 3px":"600 4.15px")+' "Segoe UI",Arial,sans-serif';
+      c.textAlign=arrows?"center":"left";
+      c.fillText(k.label,arrows?k.x:k.x-k.width/2+2.25,k.z+(k.sub?1.7:0));
+      if(k.sub){c.font="3px Arial";c.fillStyle="#b1c2cf";c.fillText(k.sub,k.x-k.width/2+2.3,k.z-3.5);c.fillStyle="#e6ecf2";}
+    }
+  });
+  plane(root,width,depth,new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,toneMapped:false}),0,capY+.12,midZ,UP);
 }
 
-export function makeTerminal(scene,room,h,display) {
+function buildLid(root,m,texture) {
+  const lid=new T.Group();lid.name="Y7000P display assembly";
+  lid.position.set(0,23.7,-102.4);lid.rotation.x=-.255;root.add(lid);
+  const p=new Parts(),center=117.5;
+  p.add(profile([[353,229,5.3,-3.5],[358.6,234.1,4.7,-2.4],[359.3,235,4.2,-.5],
+    [359.1,234.8,4.0,1.3]],{steps:5}),m.lid,0,center,0);
+  p.add(profile([[358.6,234.3,4.0,1.3],[358,234,3.9,2.1]],{steps:5}),m.black,0,center,0);
+  // The reverse notch follows the top edge. Its two slopes are visible against the window.
+  const tab=new T.Shape();
+  tab.moveTo(-51,230.5);tab.lineTo(-51,234);tab.lineTo(-46,238.5);tab.lineTo(-43,239.2);
+  tab.lineTo(43,239.2);tab.lineTo(46,238.5);tab.lineTo(51,234);tab.lineTo(51,230.5);tab.closePath();
+  p.add(new T.ExtrudeGeometry(tab,{depth:3.5,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.48,bevelThickness:.4}),m.black,0,0,-1.6);
+  const panelY=14.5+panelHeight/2;
+  p.box(m.well,panelWidth+1.8,panelHeight+1.75,.55,0,panelY,2.15,.25);
+  p.cylinder(m.hinge,2.20,2.20,.50,0,234.4,2.36,24,Math.PI/2);
+  const lens=finish("#182438",.16,.40,{emissive:"#223b55",emissiveIntensity:.16});
+  p.cylinder(lens,1.39,1.39,.48,0,234.4,2.72,20,Math.PI/2);
+  p.cylinder(m.metal,.36,.36,.2,-.45,235.08,3.05,12,Math.PI/2);
+  for(const x of [-12.0,11.9])p.cylinder(m.well,.72,.72,.48,x,234.4,2.48,12,Math.PI/2);
+  p.box(m.hinge,297,4.5,2.2,0,5.2,2.3,1);
+  p.build(lid);
+  const back=canvasMap(512,112,c=>legionWordmark(c,10,11,90,"#c2c6cb"));
+  plane(lid,83,17.5,finish("#ffffff",.36,.48,{map:back,transparent:true,depthWrite:false}),110,203,-3.65,0,Math.PI);
+  nameplate(lid,-157,21,-3.7,0,Math.PI,Math.PI/2);
+  const lcd=new T.MeshPhysicalMaterial({color:"#0d1420",roughness:.48,metalness:0,clearcoat:.12,
+    clearcoatRoughness:.52,specularIntensity:.24,emissive:"#ffffff",emissiveMap:texture,emissiveIntensity:.94});
+  const screen=plane(lid,panelWidth,panelHeight,lcd,0,panelY,2.55);
+  screen.name="Y7000P 16:10 LCD";
+  return screen;
+}
+
+export function makeTerminal(scene,room,texture) {
   hideMaterials(room,["pc.0","pc.1","pc_glass","kb_case","kb_key","kb_mod","kb_led","pc_cable"]);
-  const root=groupAt(scene,.071,.76,-1.471);
-  root.userData.projectId="sources";
-  const p=new Parts();
-  for(const x of [-186,186])for(const z of [-302,32])p.box(h.rubber,37,9,28,x,4.5,z,3);
-  p.box(h.seam,469,101,376,0,58,-126,6);
-  p.box(h.ivory,478,103,373,0,62,-128,7);
-  p.box(h.edge,478,4,363,0,19,-130,1);
-  p.box(h.linen,473,5,362,0,111,-128,2);
-  p.box(h.edge,470,86,5,0,63,60,2);
-  p.box(h.ivory,465,82,4,0,64,64,2);
-  drive(p,h,70,75,66,136,30);drive(p,h,70,42,66,136,25);
-  for(let i=0;i<12;i++)p.box(h.seam,3,34,1.2,-139+i*6.5,50,67,1);
-  p.box(h.teal,40,17,5,-191,52,67.5,3);
-  p.box(h.orange,18,12,5,-198,52.5,70,2);
-  [-214,214].forEach(x=>[32,95].forEach(y=>screw(p,h.steel,h.seam,x,y,67.2,2)));
-  faceLabel(root,61,17,-177,83,66.6,(c,w,ht)=>fascia(c,w,ht,"base"));
-  // The pedestal, rear bucket, mould seam, front bezel and gasket have separate silhouettes.
-  p.cylinder(h.seam,112,125,13,0,120,-102,56);p.cylinder(h.edge,98,106,20,0,135,-102,48);
-  p.box(h.edge,132,56,113,0,178,-119,14);
-  p.add(profile([[257,82,16,-12],[270,84,17,-2],[261,78,14,10]],{steps:5}),h.ivory,0,156,-110,UP);
-  const center=389;
-  p.add(profile([[305,239,49,-367,0,15],[330,262,45,-353,0,12],[429,326,36,-216,0,4],
-    [487,366,28,-96],[492,371,27,-80],[492,371,27,-28],[488,367,26,-25]],{steps:7}),h.edge,0,center,0);
-  p.add(profile([[490,368,27,-28],[494,373,28,-24],[494,373,27,-20]],{steps:7}),h.seam,0,center,0);
-  p.add(profile([[492,371,27,-21],[498,377,28,-14],[498,377,29,4],[495,374,28,12],
-    [486,365,26,18],[480,359,25.5,18.12],[392,299,22.5,18.12,0,16],[383,290,22,18,0,17],[371,278,21,14,0,17],[362,269,20,6,0,17]],{front:false,back:false,steps:7}),h.ivory,0,center,0);
-  p.add(profile([[365,271,19,7,0,17],[361,267,18,9,0,17],[353,259,16,9,0,17],[345,251,16,3,0,17]],{front:false,back:false,steps:7}),h.rubber,0,center,0);
-  const glass=glassScreen(root,349,255,17,12,display,0,center+17,3.2);
-  // Side louvers have an inset dark bed, aluminium-coloured lips and a shadowed opening.
-  for(const side of [-1,1]){
-    p.box(h.seam,2.2,153,48,side*246,center+3,-53,1);
-    for(let i=0;i<13;i++)p.box(h.edge,4.1,6.5,50,side*246,center-67+i*11.4,-53,1.2);
-  }
-  for(let i=0;i<22;i++)p.box(h.seam,2.5,1.2,37,-112+i*10.6,center+185.7,-58,.5);
-  p.box(h.teal,102,21,2,-143,239,18.4,2.5);
-  faceLabel(root,99,18,-143,239,19.5,(c,w,ht)=>fascia(c,w,ht,"monitor"));
-  p.box(h.recess,101,26,2,155,239,18.4,3);
-  frontKnob(p,h,129,239,20.2,8.3);frontKnob(p,h,157,239,20.2,8.3);
-  p.box(h.brass,16,6,1.5,187,239,20.1,1.8);
-  p.box(h.linen,6,2,.5,184,240,21,.6);
-  for(const x of [-220,220])screw(p,h.edge,h.darkInk,x,223,17.6,2.6);
-  const cable=[];
-  for(let i=0;i<=176;i++){
-    const t=i/176,a=t*Math.PI*32;
-    cable.push([-166-84*t,7.8+5.1*Math.cos(a),72-58*t+5.1*Math.sin(a)]);
-  }
-  p.tube(h.seam,[[-131,8,99],[-153,8,99],[-163,10,84],cable[0]],1.9,24);
-  p.tube(h.seam,cable,2,285,7);
-  p.tube(h.seam,[cable.at(-1),[-252,6,-10],[-249,6,-86],[-203,15,-156]],2.1,28);
-  p.build(root);
-  const keyboard=makeKeyboard(scene,h);
-  const mouse=groupAt(scene,.348,.761,-1.308,-.12);mouse.userData.projectId="sources";const mp=new Parts();
-  mp.add(profile([[62,89,17,0],[66,92,18,5],[65,91,18,13],[61,83,17,25],[51,68,13,29]],{steps:6}),h.ivory,0,0,0,UP);
-  mp.add(profile([[51,37,7,0],[51,37,7,2],[48,34,7,3]],{steps:4}),h.edge,0,26,-13,UP);
-  mp.box(h.seam,1,1.3,28,0,29.2,-15);mp.tube(h.seam,[[0,13,-43],[0,7,-65],[20,4,-83],[-6,3,-114],[-55,3,-135],[-76,8,-167]],1.65,40);
-  mp.build(mouse);
-  return {group:root,keyboard,mouse,glass};
+  const group=groupAt(scene,.067,.7602,-1.414,.038);
+  group.name="Lenovo Legion Y7000P 2024";group.userData.projectId="sources";
+  const m=finishes();
+  buildDeck(group,m);keyboard(group,m);
+  const screen=buildLid(group,m,texture);
+  return {group,screen};
 }

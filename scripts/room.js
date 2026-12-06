@@ -16,6 +16,7 @@ window.createWorkshopRoom = function createWorkshopRoom(config, openProject) {
   const markers=new Map(),browser=document.querySelector("#crt-browser");
   const pads=new Map([...document.querySelectorAll("[data-on-object]")].map(el=>[el.dataset.onObject,el]));
   const referenceFrame=[1000,700];
+  const screenHeightShare=.75;
   const stillPoints={
     board:{power:[.344079,.876450],start:[.439834,.830156],end:[.599564,.752932]},
     drawing:{"TK-01":[.277045,.529820],"SM-101":[.472058,.437187],"P-02":[.641724,.356595]}
@@ -42,9 +43,9 @@ window.createWorkshopRoom = function createWorkshopRoom(config, openProject) {
   function placeStillControls(){
     const w=stage.clientWidth,h=stage.clientHeight;
     if(current==="sources"){
-      const scale=Math.max(w/referenceFrame[0],h/referenceFrame[1]),dw=referenceFrame[0]*scale,dh=referenceFrame[1]*scale;
-      const screen=[[.124297,.108504],[.875688,.891473]].map(([x,y])=>[(w-dw+2*x*dw)/(2*w),(h-dh+2*y*dh)/(2*h)]);
-      placeControls({screen});
+      // The still uses the same face-on camera and height as the live 16:10 LCD.
+      const halfWidth=screenHeightShare*h*(16/10)/(2*w),halfHeight=screenHeightShare/2;
+      placeControls({screen:[[.5-halfWidth,.5-halfHeight],[.5+halfWidth,.5+halfHeight]]});
     }else if(stillPoints[current]){
       const scale=Math.min(w/referenceFrame[0],h/referenceFrame[1]),dw=referenceFrame[0]*scale,dh=referenceFrame[1]*scale;
       const fitted=Object.fromEntries(Object.entries(stillPoints[current]).map(([k,[x,y]])=>[k,[(w-dw+2*x*dw)/(2*w),(h-dh+2*y*dh)/(2*h)]]));
@@ -63,6 +64,15 @@ window.createWorkshopRoom = function createWorkshopRoom(config, openProject) {
     a.setAttribute("aria-label",project.id==="sources"?"打开个人简历":"打开"+project.object);
     rack.append(a);markers.set(project.id,a);
   }
+  function placePosterShape(marker,shape,w,h,dw,dh) {
+    const xs=shape.map(([x])=>(w-dw)/2+x*dw),ys=shape.map(([,y])=>(h-dh)/2+y*dh);
+    const left=Math.min(...xs),top=Math.min(...ys),right=Math.max(...xs),bottom=Math.max(...ys);
+    marker.style.left=(left+right)/2+"px";marker.style.top=(top+bottom)/2+"px";
+    marker.style.setProperty("--poster-width",right-left+"px");
+    marker.style.setProperty("--poster-height",bottom-top+"px");
+    const polygon=xs.map((x,i)=>(100*(x-left)/(right-left))+"% "+(100*(ys[i]-top)/(bottom-top))+"%");
+    marker.style.setProperty("--poster-shape","polygon("+polygon.join(",")+")");
+  }
   function placeFallback() {
     if(live)return;
     if(current)placeStillControls();
@@ -76,6 +86,8 @@ window.createWorkshopRoom = function createWorkshopRoom(config, openProject) {
       const px=(w-dw)/2+anchor[0]*dw,py=(h-dh)/2+anchor[1]*dh;
       const marker=markers.get(project.id);
       marker.style.left=(px/w*100)+"%";marker.style.top=(py/h*100)+"%";
+      const shape=project.posterShape?.[phone?"phone":narrow?"portrait":"desk"];
+      if(shape)placePosterShape(marker,shape,w,h,dw,dh);
       marker.hidden=Boolean(current)||px<12||px>w-12||py<10||py>h-10;
     }
   }
@@ -93,7 +105,7 @@ window.createWorkshopRoom = function createWorkshopRoom(config, openProject) {
   } else {
     stage.dataset.mode="loading";
     loading=import("./room-view.js").then(module=>module.enterRoom({
-      config,stage,markers,openProject,onLost:posterMode,onLayout:placeControls
+      config,stage,markers,openProject,onLost:posterMode,onLayout:placeControls,screenHeightShare
     })).then(controller=>{
       live=controller;
       if(current && !pendingFocus){

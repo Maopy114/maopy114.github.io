@@ -28,24 +28,35 @@ function phosphor(c,w,h){
   c.fillStyle="rgba(4,17,18,.16)";for(let y=1;y<h;y+=4)c.fillRect(0,y,w,1);
 }
 
-export function personalDisplay(config) {
-  const map=canvasMap(960,720),c=map.image.getContext("2d");
+// Three breaks in the O form the Legion emblem on the lid and the custom desktop.
+export function legionWordmark(c,x,y,height,ink) {
+  c.save();c.translate(x,y);c.fillStyle=c.strokeStyle=ink;
+  c.font="bold "+(height*1.28)+"px Arial, sans-serif";c.textBaseline="middle";c.textAlign="left";
+  c.fillText("LEGI",0,height*.51);
+  const radius=height*.414,cx=c.measureText("LEGI").width+radius+height*.08;
+  c.lineWidth=height*.17;
+  for(let i=0;i<3;i++){
+    const angle=(-30+i*120)*Math.PI/180;
+    c.beginPath();c.arc(cx,height*.51,radius,angle+.095,angle+Math.PI*2/3-.095);c.stroke();
+  }
+  c.fillText("N",cx+radius+height*.16,height*.51);c.restore();
+}
+
+export function personalDisplay(config,wallpaper) {
+  const map=canvasMap(1280,800),c=map.image.getContext("2d");
   function draw(inside=false) {
-    c.fillStyle="#102e32";c.fillRect(0,0,960,720);
-    if(!inside){
-      const pale="#eff1cd",mint="#a7d8ba",amber="#f7bf79";
-      c.fillStyle="#a4b7a5";c.fillRect(26,29,908,655);
-      c.fillStyle="#204e52";c.fillRect(32,35,896,55);lettering(c,config.monogram.toUpperCase()+"  /  NAVIGATOR",58,73,30,pale,true);
-      c.fillStyle="#dce2ca";c.fillRect(43,100,874,46);lettering(c,new URL(config.github).pathname.slice(1).toLowerCase()+".github.io",63,134,25,"#29474a",true);
-      c.fillStyle="#15373b";c.fillRect(34,157,892,517);
-      lettering(c,"PERSONAL HOMEPAGE",68,236,29,mint,true);
-      const words=config.name.split(/\s+/);
-      lettering(c,words[0],62,words.length>1?367:422,107,pale,true);
-      if(words.length>1)lettering(c,words.slice(1).join(" "),62,465,107,pale,true);
-      stroke(c,[[69,507],[875,507]],"#48706b",3);
-      lettering(c,"个人简历",70,591,51,amber,true);
-      lettering(c,"OPEN  ↗",874,592,37,mint,true,"right");
-      phosphor(c,960,720);
+    const {width:w,height:h}=map.image;
+    if(inside){c.fillStyle="#14363b";c.fillRect(0,0,w,h);}
+    else{
+      c.fillStyle="#0a1530";c.fillRect(0,0,w,h);
+      if(wallpaper)c.drawImage(wallpaper,0,0,w,h);
+      legionWordmark(c,64,56,36,"#d4e2ff");
+      const words=config.name.trim().split(/\s+/);
+      c.font='650 105px "Segoe UI",Arial,sans-serif';c.textBaseline="alphabetic";c.fillStyle="#f1f4ff";
+      c.fillText(words[0],60,words.length>1?360:415,644);
+      if(words.length>1)c.fillText(words.slice(1).join(" "),60,473,675);
+      c.fillStyle="#eac389";c.fillRect(66,526,61,4);
+      c.font='500 47px "Microsoft YaHei",sans-serif';c.fillStyle="#f1efea";c.fillText("个人简历  ↗",64,609);
     }
     map.needsUpdate=true;
   }

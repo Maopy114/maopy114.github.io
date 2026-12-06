@@ -23,15 +23,20 @@ window.WORKSHOP = {
       category: "工程可视化", english: "DRAWING TABLE",
       summary: "点选流程图上的设备位号，在三维示意里查看它的部件。",
       detail: "在图上选一台设备，再转动模型，看看它们怎样连在一起。",
-      deskPoint: [.3322,.8187], portraitPoint: [.2432,.6846], phonePoint: [.2431,.6206]
+      deskPoint: [0.283,0.77719], portraitPoint: [0.19849,0.65249], phonePoint: [0.19808,0.6011]
     },
     {
       thumbnail: "assets/scene/thumb-sources.webp",
-      id: "sources", object: "个人电脑", name: "个人简历",
+      id: "sources", object: "联想拯救者 Y7000P", name: "个人简历",
       category: "关于我", english: "PERSONAL WEBSITE",
       summary: "打开电脑里的个人网站，看看我做过的作品。",
       detail: "在电脑里浏览个人简历、作品和公开主页。",
-      deskPoint: [.5370,.4858], portraitPoint: [.5566,.4679], phonePoint: [.5566,.4790]
+      deskPoint: [0.52209,0.547], portraitPoint: [0.5306,0.51539], phonePoint: [0.53069,0.51018],
+      posterShape: {
+        desk: [[0.42628,0.46409],[0.6038,0.44163],[0.61192,0.62925],[0.66532,0.71108],[0.664,0.72294],[0.46935,0.76592],[0.46822,0.75385],[0.43439,0.66612],[0.43591,0.66216]],
+        portrait: [[0.39765,0.46483],[0.64409,0.45196],[0.65535,0.56559],[0.7296,0.61359],[0.72777,0.6208],[0.45742,0.64597],[0.45585,0.63862],[0.40891,0.5873],[0.41102,0.58482]],
+        phone: [[0.39751,0.47667],[0.64428,0.46814],[0.65555,0.5435],[0.7299,0.57533],[0.72806,0.58012],[0.45736,0.59681],[0.45579,0.59193],[0.40879,0.5579],[0.41091,0.55625]]
+      }
     },
     {
       thumbnail: "assets/scene/thumb-board.webp",
@@ -39,7 +44,7 @@ window.WORKSHOP = {
       category: "硬件实验", english: "ELECTRONICS BENCH",
       summary: "拨动电源、推拉调光器，看桌上的 LED 怎样响应。",
       detail: "给模拟开发板送电，调一调亮度，看看板载灯怎样响应。",
-      deskPoint: [.7355,.7624], portraitPoint: [.8603,.6498], phonePoint: [.8604,.5978]
+      deskPoint: [0.78359,0.68599], portraitPoint: [0.8937,0.59889], phonePoint: [0.89427,0.56559]
     }
   ],
   reference: {

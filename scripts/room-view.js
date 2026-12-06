@@ -10,7 +10,7 @@ const vector = (x,y,z) => new THREE.Vector3(x,y,z);
 const worldUp = vector(0,1,0);
 const base = new URL("../assets/scene/", import.meta.url).href;
 
-export async function enterRoom({stage, config, markers, openProject, onLost, onLayout}) {
+export async function enterRoom({stage, config, markers, openProject, onLost, onLayout, screenHeightShare}) {
   window.THREE = THREE;
   const canvas = document.createElement("canvas");
   canvas.className = "live-room";
@@ -23,9 +23,12 @@ export async function enterRoom({stage, config, markers, openProject, onLost, on
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.1;
   const camera = new THREE.PerspectiveCamera(43,1,.018,120);
-  const [data,veneer] = await Promise.all([loadBaked(base),loadVeneer(base).catch(()=>null)]);
+  const [data,veneer,wallpaper] = await Promise.all([
+    loadBaked(base),loadVeneer(base).catch(()=>null),
+    new THREE.ImageLoader().loadAsync(base+"legion-wallpaper.webp").catch(()=>null)
+  ]);
   const room = new BakedRoom(data,{scene,renderer});
-  const props = placeWorkshopObjects(room,scene,config,renderer,veneer);
+  const props = placeWorkshopObjects(room,scene,config,renderer,veneer,wallpaper);
   const night = await createWindowView({base,view:data.view,win:data.manifest.window,scene,camera,renderer});
   const controls = document.querySelector("#room-reset");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -34,14 +37,17 @@ export async function enterRoom({stage, config, markers, openProject, onLost, on
   function light() { room.update({room:.82,lamp:lampOn ? .94 : .04,tv:lampColor}); props.setLamp(lampOn); }
   light();
   const screen = props.screen.getWorldPosition(vector(0,0,0));
+  const panel = props.screen.geometry.parameters;
+  const panelWorldHeight = panel.height * props.screen.getWorldScale(vector(0,0,0)).y;
   const paper = props.paper.position.clone().add(vector(0,.006,0));
   const targets = {
     drawing:{at:paper,dir:vector(-.16,.82,.55),marker:paper.clone()},
     sources:{at:screen,marker:screen.clone()},
     board:{at:props.board.position.clone().add(vector(0,.018,0)),dir:vector(-.32,.74,.60),marker:props.board.position.clone().add(vector(0,.016,0))}
   };
-  const baseYaw = -.24, basePitch = -.165;
-  let yaw=baseYaw, pitch=basePitch, radius=2.18;
+  const baseYaw = -.26, basePitch = -.29;
+  let yaw=baseYaw, pitch=basePitch;
+  const radius=1.74;
   let width=1,height=1,visible=true,frame=0,lastDraw=0,lost=false;
   let focus="", fly=null, drag=null, hover="", dragging=false;
   let lastPointer=null;
@@ -53,17 +59,16 @@ export async function enterRoom({stage, config, markers, openProject, onLost, on
   function poseFor(id) {
     const aspect=width/height;
     if(!targets[id]) {
-      const at=vector(.055 + .24*Math.sin(yaw),aspect<.95?1.09:1.14,-1.52);
+      const at=vector(.055 + .20*Math.sin(yaw),aspect<.95?.955:.982,-1.49);
       const dir=vector(Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
-      const halfWidth=THREE.MathUtils.lerp(.345,.526,THREE.MathUtils.smoothstep(aspect,.67,1.48));
+      const halfWidth=THREE.MathUtils.lerp(.38,.526,THREE.MathUtils.smoothstep(aspect,.67,1.48));
       const fov=clamp(THREE.MathUtils.radToDeg(2*Math.atan(halfWidth/aspect)),36,84);
       return {at,pos:at.clone().addScaledVector(dir,radius),fov};
     }
     const target=targets[id],at=target.at.clone(),fov=37,half=Math.tan(rad(fov/2));
     if(id==="sources"){
       const dir=props.screen.getWorldDirection(vector(0,0,0));
-      const heightShare=height<480?.72:.80;
-      const distance=.255/(2*half*heightShare);
+      const distance=panelWorldHeight/(2*half*screenHeightShare);
       return {at,pos:at.clone().addScaledVector(dir,distance),fov};
     }
     const dir=target.dir.clone().normalize();
@@ -92,7 +97,8 @@ export async function enterRoom({stage, config, markers, openProject, onLost, on
   }
   function inspectionLayout(){
     if(focus==="sources"){
-      const a=projectLocal(props.screen,vector(-170,124,3)),b=projectLocal(props.screen,vector(170,-124,3));
+      const a=projectLocal(props.screen,vector(-panel.width/2,panel.height/2,0));
+      const b=projectLocal(props.screen,vector(panel.width/2,-panel.height/2,0));
       onLayout({screen:[a,b]});
     }else if(focus==="board"){
       onLayout(Object.fromEntries(Object.entries(props.boardControls).map(([key,p])=>[key,projectLocal(props.board,p)])));
@@ -156,13 +162,14 @@ export async function enterRoom({stage, config, markers, openProject, onLost, on
   }
   function homeView() {
     if(focus) return;
-    yaw=baseYaw;pitch=basePitch;radius=2.18;
+    yaw=baseYaw;pitch=basePitch;
     go("");
   }
   function displayHover(name) {
     hover=name;
     stage.dataset.hover=name;
-    room.highlight(({sources:"about",drawing:"papers",lamp:"lamp"})[name]||null);
+    props.screen.material.emissiveIntensity=name==="sources"?1.08:.94;
+    room.highlight(({drawing:"papers",lamp:"lamp"})[name]||null);
     room.U.hiK.value=name?.length ? .66 : 0;
     wake();
   }
@@ -175,11 +182,10 @@ export async function enterRoom({stage, config, markers, openProject, onLost, on
     const mesh=hit.object;
     for(let p=mesh;p;p=p.parent)if(p.userData.projectId)return p.userData.projectId;
     const mat=mesh.material.name||"";
-    if(/^pc[._]|^kb_/.test(mat))return "sources";
     if(/^paper_/.test(mat))return "drawing";
     if(/^lamp[.]|^emit[.]lamp/.test(mat))return "lamp";
     const found=room.hotspotAt(hit.point,.006);
-    return ({about:"sources",papers:"drawing",lamp:"lamp"})[found]||"";
+    return ({papers:"drawing",lamp:"lamp"})[found]||"";
   }
   function pickOnDesk(x,y) {
     const exact=pick(x,y);
