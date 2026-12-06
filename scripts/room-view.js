@@ -184,6 +184,16 @@ export async function enterRoom({stage, config, markers, openProject, onLost, on
     const found=room.hotspotAt(hit.point,.006);
     return ({about:"sources",papers:"drawing",lamp:"lamp"})[found]||"";
   }
+  function pickOnDesk(x,y) {
+    const exact=pick(x,y);
+    if(exact||width>=850)return exact;
+    for(const [id,entry] of markers){
+      if(entry.hidden)continue;
+      const rect=entry.getBoundingClientRect();
+      if(x>=rect.left&&x<=rect.right&&y>=rect.top&&y<=rect.bottom)return id;
+    }
+    return "";
+  }
   function handleDown(e) {
     if(focus||e.button!==0||e.target.closest("a,button"))return;
     if(fly){fly.done(false);fly=null;}
@@ -205,14 +215,14 @@ export async function enterRoom({stage, config, markers, openProject, onLost, on
     } else if(e.pointerType==="mouse"){
       lastPointer=[e.clientX,e.clientY];
       if(e.target.closest("a,button"))return;
-      const name=pick(...lastPointer);
+      const name=pickOnDesk(...lastPointer);
       if(name!==hover)displayHover(name);
     }
   }
   function endPointer(e) {
     if(!drag||e.pointerId!==drag.id)return;
     if(!dragging && e.type==="pointerup" && !focus){
-      const id=pick(e.clientX,e.clientY);
+      const id=pickOnDesk(e.clientX,e.clientY);
       if(targets[id])openProject(id,activeMarker(id)||stage);
       else if(id==="lamp"){lampOn=!lampOn;light();displayHover("lamp");}
     }
