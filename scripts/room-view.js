@@ -2,12 +2,13 @@ import * as THREE from "three";
 import {BakedRoom, loadBaked} from "../assets/vendor/scenecv/baked.js";
 import {createWindowView} from "../assets/vendor/scenecv/window-view.js";
 import {placeWorkshopObjects} from "./workshop-objects.js";
+import {prepareCutaway} from "./models/cutaway.js";
+import {studioCamera} from "./room-camera.js";
 import {loadVeneer} from "./models/interior.js";
 
 const rad = THREE.MathUtils.degToRad;
 const clamp = THREE.MathUtils.clamp;
 const vector = (x,y,z) => new THREE.Vector3(x,y,z);
-const worldUp = vector(0,1,0);
 const base = new URL("../assets/scene/", import.meta.url).href;
 
 export async function enterRoom({stage, config, markers, openProject, onLost, onLayout, screenHeightShare}) {
@@ -23,14 +24,13 @@ export async function enterRoom({stage, config, markers, openProject, onLost, on
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.1;
   const camera = new THREE.PerspectiveCamera(43,1,.018,120);
-  const [data,veneer,wallpaper] = await Promise.all([
-    loadBaked(base),loadVeneer(base).catch(()=>null),
-    new THREE.ImageLoader().loadAsync(base+"legion-wallpaper.webp").catch(()=>null)
-  ]);
+  const [data,veneer,windowImage] = await Promise.all([loadBaked(base),loadVeneer(base).catch(()=>null),
+    new THREE.TextureLoader().loadAsync(base+"room-window.webp").catch(()=>null)]);
   const room = new BakedRoom(data,{scene,renderer});
-  const props = placeWorkshopObjects(room,scene,config,renderer,veneer,wallpaper);
+  const props = await placeWorkshopObjects(room,scene,config,renderer,veneer);
   const night = await createWindowView({base,view:data.view,win:data.manifest.window,scene,camera,renderer});
-  const controls = document.querySelector("#room-reset");
+  const cutaway=prepareCutaway(scene,room,props,night,windowImage);
+  const controls=document.querySelector("#room-reset"),tour=document.querySelector("#room-tour");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const lampColor = new THREE.Color("#849d92").multiplyScalar(.65);
   let lampOn = true;
@@ -45,26 +45,19 @@ export async function enterRoom({stage, config, markers, openProject, onLost, on
     sources:{at:screen,marker:screen.clone()},
     board:{at:props.board.position.clone().add(vector(0,.018,0)),dir:vector(-.32,.74,.60),marker:props.board.position.clone().add(vector(0,.016,0))}
   };
-  const baseYaw = -.26, basePitch = -.29;
-  let yaw=baseYaw, pitch=basePitch;
-  const radius=1.74;
+  const navigation=studioCamera();
+  if(new URLSearchParams(location.search).get("view")==="room")navigation.toggle();
   let width=1,height=1,visible=true,frame=0,lastDraw=0,lost=false;
   let focus="", fly=null, drag=null, hover="", dragging=false;
-  let lastPointer=null;
+  const pointers=new Map();let pinch=0,suppressClick=false;
   const point = vector(0,0,0), ndc = new THREE.Vector2(), ray = new THREE.Raycaster();
   const aim=vector(0,0,0);
-  const sceneHits=[room.root,...props.pickables];
+  const sceneHits=[room.root,...props.pickables,cutaway.display];
   const activeMarker = id=>markers.get(id);
 
   function poseFor(id) {
     const aspect=width/height;
-    if(!targets[id]) {
-      const at=vector(.055 + .20*Math.sin(yaw),aspect<.95?.955:.982,-1.49);
-      const dir=vector(Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
-      const halfWidth=THREE.MathUtils.lerp(.38,.526,THREE.MathUtils.smoothstep(aspect,.67,1.48));
-      const fov=clamp(THREE.MathUtils.radToDeg(2*Math.atan(halfWidth/aspect)),36,84);
-      return {at,pos:at.clone().addScaledVector(dir,radius),fov};
-    }
+    if(!targets[id])return navigation.pose(aspect);
     const target=targets[id],at=target.at.clone(),fov=37,half=Math.tan(rad(fov/2));
     if(id==="sources"){
       const dir=props.screen.getWorldDirection(vector(0,0,0));
@@ -83,7 +76,7 @@ export async function enterRoom({stage, config, markers, openProject, onLost, on
   function positionLabels() {
     if(focus) return;
     for(const [id,node] of markers) {
-      if(!targets[id]){node.hidden=true;continue;}
+      if(!targets[id]||navigation.overview){node.hidden=true;continue;}
       point.copy(targets[id].marker).project(camera);
       const x=(point.x+1)*.5, y=(1-point.y)*.5;
       node.style.left=(x*100).toFixed(2)+"%"; node.style.top=(y*100).toFixed(2)+"%";
@@ -107,6 +100,7 @@ export async function enterRoom({stage, config, markers, openProject, onLost, on
     }
   }
   function paint() {
+    cutaway.apply(camera.position);
     renderer.render(scene,camera);
     positionLabels();
     if(layoutDirty&&!fly){
@@ -129,7 +123,7 @@ export async function enterRoom({stage, config, markers, openProject, onLost, on
       camera.updateProjectionMatrix(); camera.updateMatrixWorld();
       if(t>=1){const done=fly.done;fly=null;done(true);}
     }
-    if(!reduced.matches) night?.update(dt);
+    if(!reduced.matches && !cutaway.display.visible)night?.update(dt);
     paint();
   }
   function wake() {
@@ -152,7 +146,6 @@ export async function enterRoom({stage, config, markers, openProject, onLost, on
     stage.dataset.focus=focus;
     for(const [,node] of markers)node.hidden=Boolean(focus);
     displayHover("");
-    props.writeScreen(false);
     const to=poseFor(focus);
     if(instant||reduced.matches||document.hidden||!visible){
       poseCamera(to);paint();return Promise.resolve(true);
@@ -160,9 +153,11 @@ export async function enterRoom({stage, config, markers, openProject, onLost, on
     const from={pos:camera.position.clone(),at:aim.clone(),fov:camera.fov};
     return new Promise(done=>{fly={from,to,start:performance.now(),duration:focus?950:790,done};wake();});
   }
-  function homeView() {
-    if(focus) return;
-    yaw=baseYaw;pitch=basePitch;
+  function selectView(reset) {
+    if(focus)return;
+    if(reset)navigation.reset();else navigation.toggle();
+    stage.dataset.view=navigation.overview?"whole":"desk";
+    tour.setAttribute("aria-pressed",String(navigation.overview));
     go("");
   }
   function displayHover(name) {
@@ -177,7 +172,10 @@ export async function enterRoom({stage, config, markers, openProject, onLost, on
     const bounds=stage.getBoundingClientRect();
     ndc.set((clientX-bounds.left)/width*2-1,1-(clientY-bounds.top)/height*2);
     ray.setFromCamera(ndc,camera);
-    const hit=ray.intersectObjects(sceneHits,true).find(h=>h.object.visible);
+    const hit=ray.intersectObjects(sceneHits,true).find(h=>{
+      for(let obj=h.object;obj;obj=obj.parent)if(!obj.visible)return false;
+      return true;
+    });
     if(!hit)return "";
     const mesh=hit.object;
     for(let p=mesh;p;p=p.parent)if(p.userData.projectId)return p.userData.projectId;
@@ -189,7 +187,7 @@ export async function enterRoom({stage, config, markers, openProject, onLost, on
   }
   function pickOnDesk(x,y) {
     const exact=pick(x,y);
-    if(exact||width>=850)return exact;
+    if(exact||width>=850||navigation.overview)return exact;
     for(const [id,entry] of markers){
       if(entry.hidden)continue;
       const rect=entry.getBoundingClientRect();
@@ -197,55 +195,77 @@ export async function enterRoom({stage, config, markers, openProject, onLost, on
     }
     return "";
   }
+  function steer() {
+    if(fly){fly.done(false);fly=null;}
+    poseCamera(poseFor(""));paint();wake();
+  }
+  function fingersApart(){
+    const [first,second]=pointers.values();
+    return Math.hypot(second.x-first.x,second.y-first.y);
+  }
   function handleDown(e) {
     if(focus||e.button!==0||e.target.closest("a,button"))return;
-    if(fly){fly.done(false);fly=null;}
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch};
-    dragging=false;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
     stage.setPointerCapture(e.pointerId);
+    if(pointers.size===2){pinch=fingersApart();suppressClick=true;return;}
+    if(pointers.size!==1)return;
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY};dragging=false;suppressClick=false;
   }
   function handleMove(e) {
     if(focus)return;
-    if(drag && drag.id===e.pointerId){
-      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-      if(Math.hypot(dx,dy)>5)dragging=true;
-      if(dragging){
-        stage.classList.add("dragging");
-        yaw=clamp(drag.yaw-dx/width*1.38,-.66,.70);
-        pitch=clamp(drag.pitch-dy/height*.58,-.42,.09);
-        poseCamera(poseFor(""));positionLabels();wake();
+    if(pointers.has(e.pointerId)){
+      pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(pointers.size>=2){
+        const gap=fingersApart();
+        if(gap>4 && pinch>4){navigation.zoom(Math.log(pinch/gap));steer();}
+        pinch=gap;return;
       }
-    } else if(e.pointerType==="mouse"){
-      lastPointer=[e.clientX,e.clientY];
-      if(e.target.closest("a,button"))return;
-      const name=pickOnDesk(...lastPointer);
+      if(!drag || drag.id!==e.pointerId)return;
+      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      if(!dragging && Math.hypot(dx,dy)<=4)return;
+      dragging=true;stage.classList.add("dragging");displayHover("");
+      navigation.turn(dx/width*Math.PI*1.52,dy/height*1.98);
+      drag.x=e.clientX;drag.y=e.clientY;steer();
+    }else if(e.pointerType==="mouse"&&!e.target.closest("a,button")){
+      const name=pickOnDesk(e.clientX,e.clientY);
       if(name!==hover)displayHover(name);
     }
   }
   function endPointer(e) {
-    if(!drag||e.pointerId!==drag.id)return;
-    if(!dragging && e.type==="pointerup" && !focus){
+    if(!pointers.delete(e.pointerId))return;
+    if(!dragging&&!suppressClick&&e.type==="pointerup"&&!focus){
       const id=pickOnDesk(e.clientX,e.clientY);
       if(targets[id])openProject(id,activeMarker(id)||stage);
       else if(id==="lamp"){lampOn=!lampOn;light();displayHover("lamp");}
     }
-    drag=null;dragging=false;stage.classList.remove("dragging");
     if(stage.hasPointerCapture(e.pointerId))stage.releasePointerCapture(e.pointerId);
+    if(pointers.size===1){
+      const [[id,point]]=pointers;drag={id,...point};pinch=0;return;
+    }
+    drag=null;dragging=false;stage.classList.remove("dragging");
   }
   function keys(e) {
-    if(focus||e.target!==stage || !["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home"].includes(e.key))return;
-    e.preventDefault();
-    if(e.key==="Home"){homeView();return;}
-    if(fly){fly.done(false);fly=null;}
-    if(e.key==="ArrowLeft"||e.key==="ArrowRight")yaw=clamp(yaw+(e.key==="ArrowLeft"?-.12:.12),-.66,.70);
-    else pitch=clamp(pitch+(e.key==="ArrowUp"?.07:-.07),-.42,.09);
-    poseCamera(poseFor(""));paint();
+    if(focus||e.target!==stage)return;
+    const steps={ArrowLeft:[.23,0],ArrowRight:[-.23,0],ArrowUp:[0,.11],ArrowDown:[0,-.11]};
+    if(steps[e.key])navigation.turn(...steps[e.key]);
+    else if(["=","+","-"].includes(e.key))navigation.zoom(e.key==="-"?.16:-.16);
+    else if(e.key==="Home"){e.preventDefault();selectView(true);return;}
+    else return;
+    e.preventDefault();steer();
+  }
+  function wheel(e){
+    if(focus)return;
+    e.preventDefault();const unit=e.deltaMode===1?16:e.deltaMode===2?height:1;
+    navigation.zoom(clamp(e.deltaY*unit*.0014,-.4,.4));steer();
   }
   const aborter=new AbortController(), signal=aborter.signal;
   for(const [event,fn] of [["pointerdown",handleDown],["pointermove",handleMove],["pointerup",endPointer],["pointercancel",endPointer],["keydown",keys],["pointerleave",()=>{if(!drag&&!focus)displayHover("");}]]){
     stage.addEventListener(event,fn,{signal});
   }
-  controls.hidden=false;controls.addEventListener("click",homeView,{signal});
+  stage.addEventListener("wheel",wheel,{signal,passive:false});
+  controls.hidden=false;tour.hidden=false;
+  stage.dataset.view=navigation.overview?"whole":"desk";tour.setAttribute("aria-pressed",String(navigation.overview));
+  controls.addEventListener("click",()=>selectView(true),{signal});tour.addEventListener("click",()=>selectView(false),{signal});
   for(const [id,node] of markers){
     node.addEventListener("focus",()=>{if(!focus)displayHover(id);},{signal});
     node.addEventListener("blur",()=>{if(!focus)displayHover("");},{signal});
@@ -254,7 +274,6 @@ export async function enterRoom({stage, config, markers, openProject, onLost, on
     if(detail.id!==focus)return;
     if(focus==="board")props.setBoard(detail.powered,detail.brightness);
     if(focus==="drawing")props.markUnit(detail.unit);
-    if(focus==="sources")props.writeScreen(true);
     wake();
   }
   reduced.addEventListener("change",wake,{signal});
@@ -267,7 +286,7 @@ export async function enterRoom({stage, config, markers, openProject, onLost, on
     e.preventDefault();lost=true;
     if(fly){fly.done(false);fly=null;}
     cancelAnimationFrame(frame);aborter.abort();sizeObserver.disconnect();scrollObserver.disconnect();
-    canvas.remove();controls.hidden=true;onLost();
+    canvas.remove();onLost();
   },{once:true});
   stage.insertBefore(canvas,stage.querySelector(".room-tint"));
   resize();

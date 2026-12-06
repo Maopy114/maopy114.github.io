@@ -11,8 +11,9 @@ function drawDeskIcon(canvas) {
   polygon([[7,69],[92,56],[139,73],[69,93]],"#163336");
   polygon([[20,28],[91,13],[99,58],[29,72]],"#97aba9");
   polygon([[23,29],[89,16],[96,55],[31,68]],"#202b3c");
-  polygon([[26,31],[87,19],[93,52],[33,64]],"#47588b");
-  polygon([[62,36],[73,42],[82,29],[79,41],[74,46],[74,54],[70,54],[69,46]],"#c9d5e7");
+  polygon([[26,31],[87,19],[93,52],[33,64]],"#315453");
+  polygon([[27,32],[86,20],[86,24],[28,36]],"#b8c5ac");
+  for(let i=0;i<3;i++)polygon([[33+i,42+i*5],[68+i,35+i*5],[69+i,37+i*5],[34+i,44+i*5]],i?"#719589":"#d6ddbf");
   polygon([[29,72],[99,58],[125,69],[54,87]],"#859293");
   polygon([[54,87],[125,69],[125,72],[54,90],[29,75],[29,72]],"#434f54");
   for(let row=0;row<5;row++){
@@ -24,8 +25,8 @@ function drawDeskIcon(canvas) {
   polygon([[61,78],[80,74],[88,77],[68,82]],"#69797d");
 }
 
-window.createResumeBrowser=function createResumeBrowser(config) {
-  const page=document.querySelector("#browser-page"),locationBar=document.querySelector("#browser-location");
+window.createResumeBrowser=function createResumeBrowser(config, host=document.querySelector("#crt-browser")) {
+  const page=host.querySelector(".browser-page"),locationBar=host.querySelector(".browser-location");
   const handle=new URL(config.github).pathname.split("/").filter(Boolean).pop();
   const domain=handle.toLowerCase()+".github.io";
   let dispose=null;
@@ -68,7 +69,7 @@ window.createResumeBrowser=function createResumeBrowser(config) {
     const work=kind==="work"&&config.resume.works.find(item=>item.slug===slug);
     const titles={home:"个人简历",work:"作品目录",archive:"资料检索",cad:"三维设备"};
     const title=work?work.name:titles[kind]||titles.home;
-    document.querySelector("#window-title").textContent=title+"  —  "+config.monogram.toUpperCase()+" Navigator";
+    host.querySelector("#window-title").textContent=title+"  —  "+config.monogram.toUpperCase()+" Navigator";
     const published=work?new URL(work.url):null;
     locationBar.textContent=published?published.host+published.pathname:domain+"/#resume"+(path?"/"+path:"");
     page.classList.toggle("showing-website",Boolean(work));

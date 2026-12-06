@@ -28,7 +28,7 @@ function phosphor(c,w,h){
   c.fillStyle="rgba(4,17,18,.16)";for(let y=1;y<h;y+=4)c.fillRect(0,y,w,1);
 }
 
-// Three breaks in the O form the Legion emblem on the lid and the custom desktop.
+// The three breaks in the O form the Legion emblem on the back of the lid.
 export function legionWordmark(c,x,y,height,ink) {
   c.save();c.translate(x,y);c.fillStyle=c.strokeStyle=ink;
   c.font="bold "+(height*1.28)+"px Arial, sans-serif";c.textBaseline="middle";c.textAlign="left";
@@ -42,25 +42,34 @@ export function legionWordmark(c,x,y,height,ink) {
   c.fillText("N",cx+radius+height*.16,height*.51);c.restore();
 }
 
-export function personalDisplay(config,wallpaper) {
-  const map=canvasMap(1280,800),c=map.image.getContext("2d");
-  function draw(inside=false) {
-    const {width:w,height:h}=map.image;
-    if(inside){c.fillStyle="#14363b";c.fillRect(0,0,w,h);}
-    else{
-      c.fillStyle="#0a1530";c.fillRect(0,0,w,h);
-      if(wallpaper)c.drawImage(wallpaper,0,0,w,h);
-      legionWordmark(c,64,56,36,"#d4e2ff");
-      const words=config.name.trim().split(/\s+/);
-      c.font='650 105px "Segoe UI",Arial,sans-serif';c.textBaseline="alphabetic";c.fillStyle="#f1f4ff";
-      c.fillText(words[0],60,words.length>1?360:415,644);
-      if(words.length>1)c.fillText(words.slice(1).join(" "),60,473,675);
-      c.fillStyle="#eac389";c.fillRect(66,526,61,4);
-      c.font='500 47px "Microsoft YaHei",sans-serif';c.fillStyle="#f1efea";c.fillText("个人简历  ↗",64,609);
-    }
-    map.needsUpdate=true;
+// Rasterize the same browser and document used for the close-up so the LCD has real depth
+// and still follows edits in site-content.js when viewed from across the room.
+export async function personalDisplay(config) {
+  const w=640,h=400, shell=document.querySelector("#crt-browser").cloneNode(true);
+  shell.hidden=false;
+  shell.style.cssText="position:relative;inset:auto;width:640px;height:400px";
+  window.createResumeBrowser(config,shell).render("");
+  for(const button of shell.querySelectorAll("button"))button.disabled=true;
+  const icon=shell.querySelector("canvas"),drawing=document.createElement("img");
+  drawing.className=icon.className;drawing.src=icon.toDataURL();icon.replaceWith(drawing);
+  const sheets=[...document.styleSheets].filter(sheet=>sheet.href && new URL(sheet.href).origin===location.origin);
+  const css=sheets.flatMap(sheet=>Array.from(sheet.cssRules,rule=>rule.cssText)).join("\n");
+  const wrapper=document.createElement("div"), style=document.createElement("style");
+  style.textContent=css;wrapper.append(style,shell);
+  const content=new XMLSerializer().serializeToString(wrapper);
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 '+w+' '+h+'"><foreignObject width="'+w+'" height="'+h+'">'+content+'</foreignObject></svg>';
+  const image=new Image(), map=canvasMap(w*2,h*2), c=map.image.getContext("2d");
+  try{
+    image.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+    await image.decode();c.drawImage(image,0,0);
+    if(c.getImageData(8,8,1,1).data[3]===0)throw new Error("Empty browser image");
+  }catch{
+    // Some engines restrict foreignObject bitmaps. Use an ordinary image of this page there.
+    map.image.width=w*2;
+    image.src=new URL("../../assets/scene/resume-home.webp",import.meta.url).href;
+    await image.decode();c.drawImage(image,0,0,w*2,h*2);
   }
-  draw();return {map,draw};
+  map.needsUpdate=true;return map;
 }
 
 export function scopeDisplay(){

@@ -13,6 +13,7 @@
   <noscript><style>.room-controls{display:none}</style></noscript>
   <script defer src="site-content.js"></script>
   <script type="importmap">{"imports":{"three":"./assets/vendor/three169/three.module.min.js","three/addons/":"./assets/vendor/three169/"}}</script>
+  <script defer src="scripts/still-room.js"></script>
   <script defer src="scripts/room.js"></script>
   <script defer src="scripts/demos.js"></script>
   <script defer src="scripts/resume.js"></script>
@@ -37,7 +38,7 @@
 
   <main>
     <section class="hero" id="workbench" aria-label="互动工作台">
-      <div class="room-stage" id="room-stage" role="group" aria-label="工作室场景，可用方向键环顾" tabindex="0" data-mode="poster">
+      <div class="room-stage" id="room-stage" role="group" aria-label="工作室场景，拖动或用方向键环顾，滚轮或加减键缩放，Home 返回工作台" tabindex="0" data-mode="poster">
         <picture class="scene-art" id="scene-art"><source media="(max-aspect-ratio: 11/20)" srcset="assets/scene/desk-phone.webp"><source media="(max-aspect-ratio: 11/10)" srcset="assets/scene/desk-portrait.webp"><img id="scene-image" src="assets/scene/desk.webp" alt="" draggable="false" fetchpriority="high"></picture>
         <div class="room-tint"></div>
         <div class="hotspots" id="hotspots" aria-label="桌上的项目"></div>
@@ -47,6 +48,7 @@
         <nav aria-label="主导航"><a class="current" href="#workbench" aria-current="location">工作台</a><a href="#resume" data-project-link="sources">个人简历</a><a class="nav-git" data-github href="https://github.com/Maopy114" aria-label="在 GitHub 查看 Maopy114"><svg class="icon"><use href="#i-github"/></svg><span>GitHub</span></a></nav>
       </header>
       <div class="room-controls">
+        <button id="room-tour" type="button" aria-label="全屋视图" aria-pressed="false" title="全屋视图" hidden><svg class="icon"><use href="#i-orbit"/></svg><span>全屋</span></button>
         <button id="room-reset" type="button" aria-label="视角回正" title="视角回正" hidden><svg class="icon"><use href="#i-reset"/></svg></button>
         <button id="sound-toggle" type="button" aria-label="开启环境音" aria-pressed="false"><svg class="icon"><use href="#i-sound"/></svg><span id="sound-label">环境音 关</span></button>
       </div>

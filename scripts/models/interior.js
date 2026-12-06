@@ -72,7 +72,7 @@ function rainyPane(scene) {
     }
   });
   const glass=new T.Mesh(new T.PlaneGeometry(2.035,1.62),new T.MeshBasicMaterial({map,transparent:true,opacity:.70,depthWrite:false,toneMapped:false}));
-  glass.position.set(.06,1.715,-2.085);glass.renderOrder=8;scene.add(glass);
+  glass.position.set(.06,1.715,-2.085);glass.renderOrder=8;scene.add(glass);return glass;
 }
 function manuals(scene,room,h) {
   const names=["I/O LAB","PUMP STUDIES","FIELD NOTES","CIRCUITS"];
@@ -96,7 +96,8 @@ function manuals(scene,room,h) {
   });
 }
 export function finishInterior(scene,room,h,veneer) {
-  finishDesk(room,veneer);physicalTop(scene,room,veneer);rainyPane(scene);manuals(scene,room,h);
+  finishDesk(room,veneer);physicalTop(scene,room,veneer);const rainGlass=rainyPane(scene);manuals(scene,room,h);
   for(const mesh of room.byMat.get("window.4")||[])mesh.material.uniforms.albedo.value.setRGB(.125,.177,.168);
   for(const mesh of room.byMat.get("sill")||[])mesh.material.uniforms.albedo.value.setRGB(.38,.37,.30);
+  return rainGlass;
 }

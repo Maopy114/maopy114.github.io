@@ -54,6 +54,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,[tabindex="0"]:focus-vi
 .room-controls {position:absolute;z-index:4;right:max(var(--gutter),env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));gap:6px}
 .room-controls button {justify-content:center;gap:8px;background:rgba(13,26,29,.68);border:1px solid rgba(238,237,216,.36);min-width:37px;min-height:35px;padding:5px 11px;border-radius:3px;color:var(--cream);font-size:13px}
 .room-controls button:hover {background:#314447}
+#room-tour[aria-pressed="true"] {background:#d7c8a7;color:#213531;border-color:#d7c8a7}
 .room-controls button .icon {width:16px;height:16px}
 .sound-on-stroke {display:none}
 #sound-toggle[aria-pressed="true"] .sound-on-stroke {display:block}

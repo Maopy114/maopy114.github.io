@@ -13,6 +13,8 @@ window.createWorkshopRoom = function createWorkshopRoom(config, openProject) {
   const stage=document.querySelector("#room-stage");
   const picture=document.querySelector("#scene-image");
   const rack=document.querySelector("#hotspots");
+  for(const link of document.querySelectorAll('.topbar a[href="#workbench"]'))
+    link.addEventListener("click",()=>document.querySelector("#room-reset").click());
   const markers=new Map(),browser=document.querySelector("#crt-browser");
   const pads=new Map([...document.querySelectorAll("[data-on-object]")].map(el=>[el.dataset.onObject,el]));
   const referenceFrame=[1000,700];
@@ -52,7 +54,7 @@ window.createWorkshopRoom = function createWorkshopRoom(config, openProject) {
       placeControls(fitted);
     }
   }
-  let live=null, current="", fallback=false, loading=null, pendingFocus=0, sequence=0, lastDemo=null;
+  let stillRoom=null, live=null, current="", fallback=false, loading=null, pendingFocus=0, sequence=0, lastDemo=null;
   document.addEventListener("workshop-demo",event=>{
     if(event.detail.id!==current)return;
     lastDemo=event.detail;
@@ -74,6 +76,10 @@ window.createWorkshopRoom = function createWorkshopRoom(config, openProject) {
     marker.style.setProperty("--poster-shape","polygon("+polygon.join(",")+")");
   }
   function placeFallback() {
+    if(stillRoom?.active){if(current)placeStillControls();stillRoom.place();return;}
+    placeDesk();
+  }
+  function placeDesk() {
     if(live)return;
     if(current)placeStillControls();
     if(!picture.naturalWidth)return;
@@ -92,8 +98,9 @@ window.createWorkshopRoom = function createWorkshopRoom(config, openProject) {
     }
   }
   function posterMode() {
-    live=null;fallback=true;stage.dataset.mode="poster";stage.dataset.focus="";
-    document.querySelector("#room-reset").hidden=true;
+    live=null;fallback=true;stage.dataset.mode="poster";stage.dataset.focus="";stage.dataset.hover="";
+    stillRoom ||= window.createStillRoom(stage,markers,placeDesk);
+    stillRoom.setFocus(current);
     document.querySelector(".hero").classList.toggle("room-focused",Boolean(current));
     placeFallback();
   }
@@ -118,6 +125,7 @@ window.createWorkshopRoom = function createWorkshopRoom(config, openProject) {
   return {
     async focus(id, instant=false) {
       current=id||""; lastDemo=null;
+      stillRoom?.setFocus(current);
       const ticket=++sequence;
       document.querySelector(".hero").classList.toggle("room-focused",Boolean(current));
       if(live)return live.go(current,instant);
