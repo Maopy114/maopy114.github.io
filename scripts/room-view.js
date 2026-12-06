@@ -28,7 +28,6 @@ export async function enterRoom({stage, config, markers, openProject, onLost, on
   const props = placeWorkshopObjects(room,scene,config,renderer,veneer);
   const night = await createWindowView({base,view:data.view,win:data.manifest.window,scene,camera,renderer});
   const controls = document.querySelector("#room-reset");
-  const hint = document.querySelector("#gesture-full");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const lampColor = new THREE.Color("#849d92").multiplyScalar(.65);
   let lampOn = true;
@@ -166,8 +165,6 @@ export async function enterRoom({stage, config, markers, openProject, onLost, on
     room.highlight(({sources:"about",drawing:"papers",lamp:"lamp"})[name]||null);
     room.U.hiK.value=name?.length ? .66 : 0;
     wake();
-    const hints={sources:"打开电脑里的个人简历",board:"查看开发板",drawing:"查看工程图纸",lamp:lampOn?"点击关掉台灯":"点击打开台灯"};
-    hint.textContent=hints[name] || "拖动环顾 · 点桌上的物件";
   }
   function pick(clientX,clientY) {
     const bounds=stage.getBoundingClientRect();
@@ -278,6 +275,5 @@ export async function enterRoom({stage, config, markers, openProject, onLost, on
   }
   paint();wake();
   stage.dataset.mode="scene";
-  hint.textContent="拖动环顾 · 点桌上的物件";
   return {go,applyDemo};
 }

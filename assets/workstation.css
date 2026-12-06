@@ -5,7 +5,7 @@ html{background:#172524;scrollbar-color:#748177 #172524}
 .object-entry[data-project-link="sources"]{width:clamp(70px,13vw,170px);height:clamp(58px,11vh,110px)}
 .room-stage[data-mode="scene"] .object-entry{pointer-events:none}
 .object-entry:focus-visible,.physical-target:focus-visible,.fader-target:has(input:focus-visible){outline:2px dashed #f6c586;outline-offset:3px;background:#e7bc7640}
-.room-focused .topbar,.room-focused .hero-intro,.room-focused .hero-tools,.room-focused .hotspots{opacity:0;visibility:hidden;pointer-events:none}
+.room-focused .topbar,.room-focused .room-controls,.room-focused .hotspots{opacity:0;visibility:hidden;pointer-events:none}
 body.station-open{overflow:hidden}
 #object-view{position:absolute;inset:0;z-index:8;pointer-events:none;color:var(--cream)}
 #object-view button,#object-view input,#object-view a{pointer-events:auto}

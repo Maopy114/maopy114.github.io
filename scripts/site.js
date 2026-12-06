@@ -8,23 +8,6 @@
   document.querySelector(".signature").setAttribute("aria-label", config.name + "，返回工作台");
   const monogram = document.querySelector(".monogram");
   monogram.firstChild.textContent = config.monogram;
-  const nameEl = document.querySelector("#site-name");
-  nameEl.replaceChildren();
-  const nameParts = config.name.trim().split(/\s+/);
-  const first = document.createElement("span");
-  first.textContent = nameParts.shift();
-  nameEl.append(first);
-  if (nameParts.length) {
-    const last = document.createElement("span");
-    last.textContent = nameParts.join(" ");
-    nameEl.append(last);
-  }
-  const period = document.createElement("em");
-  period.textContent = ".";
-  nameEl.lastElementChild.append(period);
-  document.querySelector("#site-intro").textContent = config.intro;
-  document.querySelector("#about-text").textContent = config.about;
-  document.querySelector("#about-handle").textContent = "@" + new URL(config.github).pathname.split("/").filter(Boolean).pop();
   document.querySelector(".nav-git").setAttribute("aria-label", "在 GitHub 查看 " + config.name);
   for (const link of document.querySelectorAll("[data-github]")) {
     link.href = config.github;
@@ -32,32 +15,11 @@
     link.rel = "noopener noreferrer";
   }
 
-  const list = document.querySelector("#project-list");
-  document.querySelector("#index-count").textContent = config.projects.length + " 个项目";
-  for (const project of config.projects) {
-    const row = document.createElement("a");
-    row.className = "project-row";
-    row.href = pathFor(project.id);
-    row.dataset.projectLink = project.id;
-    const thumb = document.createElement("span");
-    thumb.className = "row-thumb thumb-" + project.id;
-    if(project.thumbnail)thumb.style.backgroundImage = "url(" + JSON.stringify(project.thumbnail) + ")";
-    const heading = document.createElement("div");
-    const category = document.createElement("span"), title = document.createElement("h3");
-    category.className = "row-category"; category.textContent = project.category; title.textContent = project.name;
-    heading.append(category,title);
-    const summary = document.createElement("span");
-    summary.className = "row-summary"; summary.textContent = project.summary;
-    const open = document.createElement("span");
-    open.className="open-label"; open.innerHTML='<span>打开</span><span aria-hidden="true">↗</span>';
-    row.append(thumb, heading, summary, open);
-    list.append(row);
-  }
   const hero=document.querySelector("#workbench");
   const view=document.querySelector("#object-view"),screen=document.querySelector("#crt-browser");
   const returnButton=document.querySelector("#leave-object"),power=document.querySelector('[data-on-object="power"]');
   const fader=document.querySelector("#brightness"),paperButtons=[...document.querySelectorAll("#paper-targets button")];
-  const background=[...document.querySelectorAll(".skip-link,.topbar,.room-stage,.hero-intro,.hero-tools,main>.reading")];
+  const background=[...document.querySelectorAll(".skip-link,.topbar,.room-stage,.room-controls")];
   const back=document.querySelector("#browser-back"),forward=document.querySelector("#browser-forward");
   const resume=window.createResumeBrowser(config),room=window.createWorkshopRoom(config,openProject);
   const units={"TK-01":"储料罐","SM-101":"卧式砂磨机","P-02":"输送泵"};
@@ -66,7 +28,8 @@
 
   function parse(hash){
     if(typeof hash!=="string")return null;
-    if(hash==="#project/sources")hash="#resume";
+    if(hash==="#project/sources"||hash==="#about")hash="#resume";
+    if(hash==="#projects")hash="#resume/work";
     if(hash==="#project/board"||hash==="#project/drawing")return {id:hash.slice(9),hash};
     if(hash.startsWith("#resume/work/")){
       const slug=hash.slice("#resume/work/".length);

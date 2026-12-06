@@ -99,7 +99,7 @@ window.createResumeBrowser=function createResumeBrowser(config) {
       for(const project of config.resume.projects){
         const li=element("li");li.append(anchor(project.name,project.href),element("small","",project.type));list.append(li);
       }
-      doc.append(list);
+      doc.append(list,anchor("场景与素材署名","assets/scene/credits.html","cv-handle"));
     }else{
       doc.append(element("h1","cv-heading",title));
       const host=element("div","browser-demo");doc.append(host);

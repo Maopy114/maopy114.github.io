@@ -13,7 +13,6 @@ window.createWorkshopRoom = function createWorkshopRoom(config, openProject) {
   const stage=document.querySelector("#room-stage");
   const picture=document.querySelector("#scene-image");
   const rack=document.querySelector("#hotspots");
-  const status=document.querySelector("#gesture-full");
   const markers=new Map(),browser=document.querySelector("#crt-browser");
   const pads=new Map([...document.querySelectorAll("[data-on-object]")].map(el=>[el.dataset.onObject,el]));
   const referenceFrame=[1000,700];
@@ -62,8 +61,6 @@ window.createWorkshopRoom = function createWorkshopRoom(config, openProject) {
     const a=document.createElement("a");
     a.className="object-entry";a.href=project.id==="sources"?"#resume":"#project/"+project.id;a.dataset.projectLink=project.id;
     a.setAttribute("aria-label",project.id==="sources"?"打开个人简历":"打开"+project.object);
-    a.addEventListener("focus",()=>{if(fallback&&!current)status.textContent=a.getAttribute("aria-label");});
-    a.addEventListener("blur",()=>{if(fallback&&!current)status.textContent="静态工作台 · 点物件看项目";});
     rack.append(a);markers.set(project.id,a);
   }
   function placeFallback() {
@@ -84,7 +81,7 @@ window.createWorkshopRoom = function createWorkshopRoom(config, openProject) {
   }
   function posterMode() {
     live=null;fallback=true;stage.dataset.mode="poster";stage.dataset.focus="";
-    status.textContent="静态工作台 · 点物件看项目";document.querySelector("#room-reset").hidden=true;
+    document.querySelector("#room-reset").hidden=true;
     document.querySelector(".hero").classList.toggle("room-focused",Boolean(current));
     placeFallback();
   }
@@ -94,7 +91,7 @@ window.createWorkshopRoom = function createWorkshopRoom(config, openProject) {
     const legacy=document.createElement("script");legacy.src="assets/vendor/three.min.js";document.head.append(legacy);
     posterMode();
   } else {
-    stage.dataset.mode="loading";status.textContent="正在打开三维工作室…";
+    stage.dataset.mode="loading";
     loading=import("./room-view.js").then(module=>module.enterRoom({
       config,stage,markers,openProject,onLost:posterMode,onLayout:placeControls
     })).then(controller=>{
